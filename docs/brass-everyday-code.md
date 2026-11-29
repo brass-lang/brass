@@ -144,8 +144,7 @@ interface
   type Account   = { id: AccountId, balance: Cents }
 
   type RawRequest = { from_acc: Int, to_acc: Int, amount: Int }
-  type Request    = { from_acc: AccountId, to_acc: AccountId, amount: Cents }
-    where it.from_acc != it.to_acc and it.amount > 0
+  type Request    = { from_acc: AccountId, to_acc: AccountId, amount: Cents } where it.from_acc != it.to_acc and it.amount > 0
 
   type Transfer = { from_acc: Account, to_acc: Account }
 

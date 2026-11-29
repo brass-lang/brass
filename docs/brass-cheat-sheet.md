@@ -68,9 +68,11 @@ body
 | What | Case | Example |
 |---|---|---|
 | types, constructors, states | Uppercase | `Paddock`, `Species.Rex` |
-| modules, functions, parameters, fields, aliases | lowercase | `park.doors`, `secure`, `p.id` |
+| every other name: modules, functions, parameters, fields, aliases, constants, bindings | lowercase | `park.doors`, `secure`, `p.id` |
 
 Constructors are qualified by their type: `Species.Rex`, `FailureCode.NotFound`. `Ok`, `Err`, `Done` and `None` stay bare. A keyword is never a name.
+
+A lowercase name uses lowercase ASCII letters, digits and `_`, and starts with a letter: `max_heads`. An uppercase name uses ASCII letters and digits, with no `_`: `OpenPaddock`.
 
 ## Built-in types
 
@@ -82,7 +84,7 @@ Constructors are qualified by their type: `Species.Rex`, `FailureCode.NotFound`.
 | `Text` | text; `length` counts Unicode scalar values |
 | `Bytes` | a byte sequence |
 | `Array<T>` | ordered; literals `[]`, `[a, b]` |
-| `Set<T>` | for membership and bounds; literal `{a, b}`; not iterable |
+| `Set<T>` | for membership and bounds; literals `{}`, `{a, b}`; not iterable |
 | `Maybe<T>` | a `T` or `None` |
 | `Outcome<T>` | `Ok(T)` or `Err(FailureCode, Text)` |
 | `Done` | the one value of a call with nothing to return: `Outcome<Done>` |
@@ -108,6 +110,7 @@ body
 - **Values never change.** Rebinding points the name at a new value.
 - **Rejected:** an untyped `let`, an unused `let`, rebinding a parameter.
 - **Literals take their type from where they stand.** `0` is an `Int` in an `Int` position and a `Float` in a `Float` one. `1.5` in an integer position is rejected.
+- **Numbers are plain decimal.** `0`, `42`, `1.5`. Rejected: `0.0`, `007`, `1_000`, `1e6`.
 
 ## Operators
 
@@ -127,6 +130,7 @@ body
 - **Integer `/` and `%` need a divisor the checker can prove nonzero.** `/` truncates toward zero.
 - **Rejected:** `a < b < c`. Write `a < b and b < c`.
 - **Rejected:** `a and b or c`. Write `(a and b) or c`.
+- **An `if`, `any` or `all` used as an operand takes parentheses.** `ready and (all p in ps where p is OpenPaddock)`.
 
 Full precedence table: [spec §2.2](brass-core-spec.md#22-operator-precedence-and-grouping)
 
@@ -138,6 +142,8 @@ fn sign(p) =
   let label: Text = "Paddock " ++ text.of(p.id)
   if label.length <= 20 then label else "Paddock"
 ```
+
+A text literal stays on one line. Its escapes are `\"`, `\\`, `\n`, `\r`, `\t` and `\u{HEX}`, as in `\u{E9}`. Any other backslash is rejected.
 
 `text.of` turns an `Int` into its decimal text. Using `std` needs `requires std = brass.std v0.2` in `system.brass`.
 
@@ -167,7 +173,9 @@ fn ration(species) =
 ```
 
 - **`if` is an expression.** Used as a value, it needs an `else`.
-- **Blocks are indented.** A block's last line is its value.
+- **Blocks are indented two spaces.** Tabs are rejected. A block's last line is its value.
+- **A line-leading `else`** lines up with the statement that holds its `if`.
+- **Rejected:** `if a then if b then 1 else 2 else 3`. Write `if a then (if b then 1 else 2) else 3`.
 - There is no `match`; test with `in` and `is`.
 
 ## Loops
@@ -212,7 +220,8 @@ body
 
 - **No `return`.** The last line is the result.
 - **A call whose result is discarded** must yield `Done`, after `?` if there is one. Discarding any other value is rejected.
-- **A long declaration** may continue while a `(`, `<` or `{` is open.
+- **A long line** may continue while a `(`, `[` or `{` is open, or the `<` of a type's arguments.
+- **No comma before a closing `)`, `]` or `}`.**
 - **No overloads and no function values.**
 
 ## Promises: `before`, `after`, `example`
@@ -238,6 +247,7 @@ fn ration(species: Species) -> Grams
 - **Promises are optional.** A function without them is still checked for types, loops, authority and states.
 - **Conditions use a small set of operations:** integer `+ -` (and `* / %` in limited cases), comparisons, `in`, `and or not`. No calls, floats, `any` or `all`.
 - **`example`** only on a function that returns no `Outcome` and takes no access.
+- **The lines go in this order:** `before`, `after`, `example`.
 
 [Spec §6](brass-core-spec.md#6-contracts-are-proved-or-the-program-is-rejected)
 
@@ -344,6 +354,7 @@ grants park.doors.lockdown_request: doors = Doors { paddocks: {1, 2, 3}, deadlin
 
 - **A function reaches outside only through an access parameter.** No parameter, no effect. No global connections.
 - **`allow`** declares one operation the host implements. It always returns `Outcome`.
+- **An access with no bounds has no braces:** `access Clock`.
 - **Call it** as `doors.close(operator, p.id)`.
 - **Accesses are created only by `grants`** in `system.brass`. They can't be stored, returned or put in a record.
 - **A `before` that names a bound,** like `paddock in paddocks`, is checked by the runtime on every call.
@@ -366,7 +377,7 @@ system park
 | Line | Meaning |
 |---|---|
 | `requires` | an exact release of an outside dependency |
-| `grants` | an entry point and the access it gets; `: none` if it needs none |
+| `grants` | an entry point and the access it gets; `: none` if it needs none; several accesses are separated by commas on one line |
 | `limit cpu_ms`, `memory_bytes`, `transcript_bytes` | required; the first two abort the task when exceeded |
 | `limit impact_modules` | optional review notice when a change reaches too many modules |
 
@@ -418,7 +429,7 @@ Every promise is labeled:
 ## Coming from Python
 
 - **Every `let` and parameter has a type.** Nothing is inferred from use.
-- **Indentation marks blocks,** as in Python, but there is no `:` at the end of a line.
+- **Indentation marks blocks,** as in Python, but it is always two spaces and there is no `:` at the end of a line.
 - **`if` is an expression** and the last line is the result. No `return`.
 - **`for` only.** It walks a range, `1 to 3` (both ends included), or an array with a capped length.
 - **No `None` by default.** Only a `Maybe<T>` may be absent.

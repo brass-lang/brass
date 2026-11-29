@@ -27,6 +27,7 @@ Only a proven obligation is called a guarantee. Conditions on these guarantees a
 | Question | Section |
 |---|---|
 | Which values and operators exist? | §2 |
+| How are names, literals, and source files written? | §2, §2.4 |
 | How are functions, bindings, branches, and loops written? | §3 |
 | Which declarations are public or private? | §4 |
 | How are failure and absence represented? | §5 |
@@ -50,11 +51,11 @@ Refinements are defined in §7. Failure and absence types are defined in §5.1.
 | `Text` | A sequence of Unicode scalar values. `length` counts them. Nothing normalizes a `Text`, and equality compares the stored sequence. |
 | `Bytes` | a byte sequence; a size is an `Int` named for its unit |
 | `Array<T>` | one ordered collection; `[]` and `[a, b]` are its literals; `length` is a field-like path |
-| `Set<T>` | A set used for bounds and membership. Its literal is `{a, b}`. Sets are not iterable. |
+| `Set<T>` | A set used for bounds and membership. Its literals are `{}` and `{a, b}`. Sets are not iterable. |
 | `Outcome<T>`, `Done` | §5.1 |
 | `Maybe<T>` | §5.1 |
 
-A record is declared as `type Name = { field: Type, … }`. Fields are written and read by name. `type Name = T` names an existing type. The two types are interchangeable.
+A record is declared as `type Name = { field: Type, … }`. A record type holds at least one field. Fields are written and read by name. `type Name = T` names an existing type. The two types are interchangeable.
 
 A sum is declared as `type Name = A | B`. Its arms are bare names without payloads. The built-in `Ok` and `Err` arms carry data (§5.1). `Map<K, V>`, unions of record types, and function values are not defined in v0.3.
 
@@ -65,15 +66,54 @@ type Processor = Stripe | Adyen
 type Receipt = { amount: Int, customer: Int }
 ```
 
-Type and constructor names begin uppercase. Module, function, parameter, field, and alias names begin lowercase. A name with the wrong initial case is rejected. A keyword is never a legal name. Reserved words are listed in §2.3.
+Rejected: `type Name = {}` declares a record with no fields.
 
-A declaration may continue onto following lines while a `(`, `<`, or `{` it opened is unclosed. Those lines belong to the declaration regardless of indentation.
+Type, constructor and state names begin uppercase. Access and machine names are type names. Every other user-defined name begins lowercase. A name with the wrong initial case is rejected. A keyword is never a legal name. Reserved words are listed in §2.3.
+
+A lowercase name is a lowercase ASCII letter followed by lowercase ASCII letters, digits and `_`. An uppercase name is an uppercase ASCII letter followed by ASCII letters and digits. Names are case-sensitive. `paid_total`, `total2`, `as_`, `OpenCase` and `HTTPServer` are names.
+
+Rejected: `paidTotal`, `Open_Case`, `_tmp`, `2total` and `größe` are not names.
+Rejected: `let Total: Int = 0` gives a binding an uppercase name.
+
+Within an open `(`, `[`, or `{`, or angle brackets that delimit type arguments, line breaks and indentation do not delimit statements or blocks. This applies in declarations and bodies. A `<` in a comparison never continues a line. No block opens inside a delimiter. A conditional there has no branch block.
+
+A comma separates two items. A comma directly before a closing `)`, `]` or `}`, or before the `>` that closes type arguments, is rejected.
+
+Rejected: outside an open delimiter, a line that ends after the `<` of a comparison, with the right operand on the next line.
+Rejected: `[a, b,]` puts a comma before the closing bracket.
 
 Constructors are qualified by their type: `CaseStatus.Open`, `FailureCode.NotFound`. Built-ins `Ok`, `Err`, `Done`, and `None` stay bare, as do states inside their own machine declaration. Qualification lets a type and constructor share a name.
 
 Every literal takes its type from its position: a typed `let`, an argument, a return, a field, or the other operand of an operator. A literal in no typed position is a rejection.
 
-Literals carry no suffix. `0` is the one spelling of zero and is legal in a `Float` position. A literal with a point, such as `1.5`, is rejected in an integer position.
+In expression position, `{}` is a set literal with no elements. Its element type comes from its position, as for any literal. With no typed position it is rejected, as in `{} in {}`. It is never a record: where a record is required it is a type mismatch.
+
+An integer literal is `0`, or a digit from 1 to 9 followed by zero or more digits. A float literal is an integer literal, a point, and one or more digits. There are no leading zeros, digit separators, exponents, other bases or suffixes. `0` is the one spelling of zero, so `00`, `0.0` and `0.00` are rejected. `1.50` is accepted. `0` is legal in a `Float` position. A literal with a point, such as `1.5`, is rejected in an integer position.
+
+Rejected: `007`, `1_000`, `1e6`, `0x1F`, `1.` and `.5`.
+
+A text literal is written between two `"` on one line. Inside it, a backslash begins an escape:
+
+| Spelling | Value |
+|---|---|
+| `\"` | double quote |
+| `\\` | backslash |
+| `\n` | line feed |
+| `\r` | carriage return |
+| `\t` | tab |
+| `\u{HEX}` | one Unicode scalar value, one to six hexadecimal digits, either case |
+
+An unknown, empty or malformed escape is rejected. `\u{…}` rejects the surrogates `D800` to `DFFF` and values above `10FFFF`. A raw line break, and a raw control character in `U+0000` to `U+001F` or `U+007F` to `U+009F`, is rejected inside a text literal and is written as an escape. A `"` or a backslash is written as its escape. Any other character that §2.4 allows in a source file may be written raw. The text holds exactly the sequence written; nothing normalizes it. There is no other text form and no interpolation.
+
+```brass
+# park/signs.brass — text literal excerpts
+"say \"hi\""
+"first line\nsecond line"
+"caf\u{E9}"
+"cafe\u{301}"
+```
+
+Rejected: `"\q"`, `"\u{}"`, `"\u{D800}"` and `"\u{110000}"`.
 
 `a ^ b` writes a large integer using exponentiation. Both operands must be constants evaluated at check time, and the exponent must be zero or positive. `a ^ 0` is `1`. This is not a runtime operation. For declared record projections, see §7.4.
 
@@ -124,19 +164,44 @@ Operators bind in this order, tightest first.
 
 At one parenthesis level, a condition may use `and` or `or`, not both. Mixing them is rejected. The checker never inserts parentheses.
 
+An `if`, `any` or `all` expression must be parenthesized when used as an operand of another operator, including unary and postfix operators. An `if`, `any` or `all` expression used as a range endpoint or as the source of a `for`, `any` or `all` must be parenthesized. The expression being called is an operand. A call argument is not.
+
+Otherwise it may occupy a whole-expression position:
+
+- the right side of a `let`, a rebinding or a function body
+- a line of a body or a block
+- the condition or a branch of an `if`
+- a call argument
+- an element of an array or set literal
+- a field value
+- the predicate of an `any` or `all`
+- the inside of parentheses
+
+These are positions, not permissions. The branch and layout rules of §3 still apply. An expression in a contract must also satisfy §11.1. Operators inside a branch or a predicate stay legal without parentheses, as in `any x in xs where x > 0`.
+
 Rejected: `a < b < c` chains comparisons. Write `a < b and b < c`.
 Rejected: `a and b or c` mixes operators. Write `(a and b) or c` or `a and (b or c)`.
+Rejected: `ready and all x in xs where x > 0 and armed` uses `all` as an operand. Write `ready and (all x in xs where x > 0) and armed` or `ready and (all x in xs where x > 0 and armed)`.
+Rejected: `for i in 1 to if short then 3 else 10 + offset` uses `if` as a range endpoint. Write `1 to (if short then 3 else 10) + offset` or `1 to (if short then 3 else 10 + offset)`.
 
 ### 2.3 Reserved words
 
 The following language and body keywords are reserved in every file.
 
-- Language: `module import as interface private body type where it in is to and or not when with projects fn before after example access allow machine states initial enters const`.
+- Language: `module import as interface private body type where it in is to and or not when with projects fn before after example access allow machine states initial enters const true false`.
 - Body: `let if then else for break any all`.
+
+`true` and `false` are reserved words denoting the Boolean literals. They cannot be used as names.
 
 `system`, `requires`, `grants`, and `limit` are reserved only in a `system` file. They are ordinary names in a module.
 
 `Ok`, `Err`, `Done`, `None`, `result`, and `length` are built-ins, not keywords. `?`, `@@`, `->`, `=`, and `#` are tokens. For `none` and `drop oldest`, see §10.1.
+
+### 2.4 Source files
+
+A source file is valid UTF-8. A line ends with a line feed, or with a carriage return followed by a line feed. A carriage return anywhere else is rejected. One byte-order mark at the very start of the file is skipped. Anywhere else it is rejected. No other raw control character (`U+0000` to `U+001F`, `U+007F` to `U+009F`) appears anywhere in the file, tabs and comments included. A line feed after the last line is optional.
+
+A source file holds none of the twelve Unicode direction-control characters as raw characters: `U+061C`, `U+200E`, `U+200F`, `U+202A` to `U+202E`, `U+2066` to `U+2069`. In a text literal their values are written as `\u{…}` escapes (§2), as in `"\u{200F}"`. In a comment they are not allowed.
 
 ## 3. Functions and bodies
 
@@ -166,6 +231,36 @@ else
 ```
 
 Rejected: an `if` used as a value without an `else`.
+
+**Layout.** A block sits exactly two spaces deeper than the line that opens it. Indentation is written with spaces. A tab in indentation is a rejection. Lines that continue inside an open delimiter are not blocks. They follow §2.
+
+Blank lines and comment-only lines do not affect indentation or block boundaries. On a code line, `#` outside a text literal begins a comment that continues to the end of the line.
+
+Rejected: a block indented four spaces deeper than the line that opens it.
+
+A function body begins with an expression on the `=` line, or with an indented body on the next line. An expression that begins on the `=` line may not open an indented block or take a line-leading `else`. It may continue across lines inside an open delimiter (§2).
+
+```brass
+# support/tier.brass — rejected: a body on the = line takes no line-leading else
+fn tier(n) = if n <= 50000 then 1
+else 2
+```
+
+A conditional may open a branch block when its `if` starts a line, or directly follows the `=` of a `let` or of a rebinding. A function body's `=` is not one of these places, by the rule above. The block sits two spaces deeper than the statement. A line-leading `else` aligns with the start of the statement that contains its matching `if`. For a `let`, that is the column of `let`.
+
+```brass
+# support/fees.brass — body excerpt
+let fee: Int = if amount > cap then
+  let over: Int = amount - cap
+  base + over
+else base
+```
+
+Rejected: an `else` indented under the statement that contains its `if`.
+
+On one line, the branch after `then` may not begin with `if`. This holds even when every `else` is present. An `else if` chain is not affected and may continue across lines at the chain's indentation. A branch in the chain may open a block where the chain's first `if` may. Each line-leading `else` of the chain aligns with the same statement. An inner conditional is written in parentheses, or in an indented block beneath `then`.
+
+Rejected: `if a then if b then 1 else 2 else 3`. Write `if a then (if b then 1 else 2) else 3`.
 
 **Bindings.** Every `let` names its type: `let name: Type = expr`. An untyped `let`, a type mismatch, or an unused `let` is a rejection. The unused-binding rule checks only whether the binding is used; a loop variable may go unread.
 
@@ -205,7 +300,7 @@ fn all_fever_free(animals) = all a in animals where not (a is Feverish)
 - **Order.** Elements are tested in array order, and evaluation stops at the first element that decides the answer.
 - **The predicate** is a `Bool` expression, total and effect-free: no `?`, no access call, no call to a function that returns `Outcome`. Narrowing inside it follows the ordinary rules, so `c is Valid and c.badge == badge` reads `c` as a `Valid` on the right of `and`.
 - **The bound name** exists only inside the expression, and follows a loop variable's rules. The condition also sees every name in scope where the expression stands, parameters included.
-- **Extent.** The predicate runs to the end of the expression, as an `else` does. Parenthesize it to combine it with another expression: `(any c in cs where p) and q`.
+- **Extent.** The predicate runs to the end of the expression, as an `else` does. Used as an operand, the expression is parenthesized (§2.2): `(any c in cs where p) and q`.
 - **Contracts.** See §11.1 for the permitted fragment.
 
 **Filter bound.** Starting with an empty array and appending at most one element per source element proves that the result's length is at most the source's length. The source array must be bounded. The checker proves no other append bounds by this rule. Returning `Outcome` does not excuse an unproved bound.
@@ -356,6 +451,10 @@ fn issue(pay: StripePay, who: Merchant, case: payments.OpenCase, amount: payment
   after  result.amount == amount
 ```
 
+Declaration clauses appear in this order: `before`, `after`, `example`. Each category may be omitted. An `allow` uses the same order without `example`. Order within each category is preserved.
+
+Rejected edit: move the `after` line of `issue` above its first `before`.
+
 On a function returning `Outcome<T>`, `after` applies only to the value inside `Ok`. It says nothing about `Err` or an abort.
 
 A caller establishes a `before` through any of these facts:
@@ -407,6 +506,10 @@ Refinement syntax is defined in §7.1. Tests are defined in §7.2.
 ### 7.1 The form
 
 `Type where <condition>` may appear wherever a type is written: a `type` line, a record field, a parameter, a return type, a `let`. The condition is the fragment of §11.1.
+
+A `where` directly follows the type it narrows. No line break comes between the end of a type and its `where`, except inside an open delimiter, where line breaks carry no meaning (§2). On a record type that spans lines, the `where` follows the closing `}`.
+
+Rejected: outside an open delimiter, a `where` on its own line beneath the type it narrows.
 
 `it` is the value being refined. Its fields are written `it.field`, at any depth by dotted path. A bare field name is rejected. `length` follows the same rule: `Array<T> where it.length in 0 to 50`.
 
@@ -460,6 +563,8 @@ A refinement established by a test on a name holds until the name is rebound. Th
 
 When the left side is a set, `in` is inclusion.
 
+No element is a member of an empty set. An empty set is included in every set of the same element type, itself included. A set with members is not included in an empty set.
+
 ### 7.4 A projection copies a declared set of fields
 
 A source record declares `projects to T1, T2, …` to allow conversion wherever a target type is expected.
@@ -489,6 +594,8 @@ A function reaches the outside only through an access it received as a parameter
 
 `access Name { bounds }` declares a type whose values come only from a `system` grant. `allow name(params) -> Outcome<T>` beneath it declares an operation available to a holder. The host implements it; it has no body in Brass.
 
+An access declaration includes braces exactly when it declares one or more bounds. An access with no bounds is written `access Name`. Empty bounds braces are rejected.
+
 `<access-parameter>.<allow>(args)` is how a body calls one. Every `allow` returns `Outcome<T>`, written in full; there is no total `allow`.
 
 ```brass
@@ -501,6 +608,7 @@ access Pay { processor: Processor, per_txn_max: Money }
 ```
 
 Rejected: an `allow` declared with a return type other than `Outcome<T>`.
+Rejected: `access Clock {}`. Write `access Clock`.
 
 An access value exists in two places: a `system` grant and a function parameter. It is never a record field, a collection element, a return value, or stored. A function's parameter list is its complete authority. No literal, constructor, or return produces an access.
 
@@ -557,6 +665,8 @@ In v0.3 only a `system` grant narrows an access:
 - A set may only be a subset.
 - A limit may only be lower.
 
+An empty set bound is permitted if it satisfies the declared type and its refinements.
+
 Grant values are known, so values that do not fit are rejected at check time.
 
 No body expression narrows an access. A body passes the whole access it holds. A function that needs a helper to hold less must receive less from its caller. A refinement on an access type is declared like any refinement (§7) and used in signatures and grants:
@@ -570,9 +680,9 @@ An access argument has the parameter's type or a refinement of it; its bounds tr
 
 ### 8.5 Grants and entry points
 
-A task is one call of an entry point by the host, from its start until it returns or aborts. A grant names a module-qualified function and fills its access parameters by name: `<param> = <Type> { bounds }`, the braces omitted when the access declares no bounds.
+A task is one call of an entry point by the host, from its start until it returns or aborts. A grant names a module-qualified function and fills its access parameters by name: `<param> = <Type> { bounds }`, the braces omitted when the access declares no bounds. A binding's braces hold at least one bound.
 
-Order carries no meaning. Type names on the right resolve in that function's module, through its own imports.
+The bindings of a `grants` line are separated by commas and written on one line. A line break is allowed only inside a binding's braces. Order carries no meaning. Type names on the right resolve in that function's module, through its own imports.
 
 A grant naming a parameter the function does not declare, an access parameter left without a grant, or a grant whose values do not fit the parameter's type (§8.4) is a rejection.
 
@@ -583,6 +693,9 @@ A grant carries bounds and identifiers, never secrets. The host maps identifiers
 system support
   grants support.refund.issue: pay = StripePay { processor: payments.Processor.Stripe, per_txn_max: 50000 }
 ```
+
+Rejected: a line break after the comma between two bindings.
+Rejected: `clock = time.Clock {}`. Write `clock = time.Clock`.
 
 A function is reachable from outside the program exactly when `system` has a `grants` line for it. A function that holds no access is exposed with `grants <module.fn>: none`. The host starts an entry point by its module-qualified name; there is no bare `main`.
 
@@ -717,7 +830,9 @@ system park
   limit    impact_modules 12
 ```
 
-`requires <name> = <provider> <release>` selects one exact published release for a dependency outside the source tree, including the standard library. A release identifier is `v` followed by dotted numbers. Grants are defined in §8.5.
+`requires <name> = <provider> <release>` selects one exact published release for a dependency outside the source tree, including the standard library. In a `requires` line, a release identifier is `v` followed by one or more decimal components separated by dots, with no whitespace. Each component is `0`, or an ASCII digit from `1` to `9` followed by zero or more ASCII digits. Grants and the layout of a `grants` line are defined in §8.5.
+
+Rejected: `v0.02`, `v1.`, `v1.2-beta`, and `1.2` written as a release.
 
 `limit <subject> <bound>` sets a bound and binds nothing. Every subject names its unit. `cpu_ms`, `memory_bytes`, and `transcript_bytes` are required. Omitting any is a rejection.
 
@@ -865,7 +980,7 @@ The eight rule identifiers name the requirements defined in the cited sections.
 |---|---|
 | **R1 Checkable** | §0, §6, §8.3, §11.3 |
 | **R2 Surface** (interface contents) | §4 |
-| **R3 One form** | §2, §5.1, §7.1, §7.4, §15 |
+| **R3 One form** | §2, §3, §5.1, §6, §7.1, §7.4, §8.1, §15 |
 | **R4 Authority on the surface** | §8.1–§8.5 |
 | **R5 Bounded, and fail closed** | §3, §8.2, §10.1, §10.2, §11.3, §15 |
 | **R6 Provenance, written by machines** | §10.2 |
@@ -901,6 +1016,8 @@ The following constructs are excluded:
 - Optional fields or sum payloads as an alternative to state-dependent fields (§9.4).
 
 Other exclusions are stated with their rules: collections and function values (§2), loops and early return (§3), identity and finalizers (§3.1), access storage (§8.1), and machine composition (§9.1).
+
+Exclusions of spelling and layout are stated with their rules: literal, name, and comma forms (§2), source characters (§2.4), block layout (§3), clause order (§6), empty braces (§2, §8.1, §8.5, §9.3), and `grants` layout (§8.5).
 
 Deferred designs and their reconsideration conditions are in the private considerations file. Decisions and historical forms are recorded in the private change record.
 

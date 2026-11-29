@@ -47,7 +47,7 @@ type Account = { id: Int, balance: Int }
   projects to AccountRef
 ```
 
-Base types: `Int8 Int16 Int32 Int64 Int Float Bool Text Bytes Array<T> Set<T> Outcome<T> Done Maybe<T>`. Literal typing, names, and constructor qualification: spec §2.
+Base types: `Int8 Int16 Int32 Int64 Int Float Bool Text Bytes Array<T> Set<T> Outcome<T> Done Maybe<T>`. Literal typing and constructor qualification: spec §2. Where a `where` sits: spec §7.1. How names and literals are spelled: §15 below.
 
 ## 3. Functions, contracts, and examples
 
@@ -71,7 +71,7 @@ fn fizz(i: Int where it in 1 to 100) -> Text
   example fizz(7) == "7"
 ```
 
-Declaration continuation: spec §2. The body form is `fn name(params) = …`; its parameters have names only.
+Continuation inside an open delimiter, in declarations and bodies: spec §2. Clause order, `before` then `after` then `example`: spec §6. The body form is `fn name(params) = …`; its parameters have names only.
 
 ## 4. Failure and absence
 
@@ -145,7 +145,7 @@ access Pay { processor: Processor, per_txn_max: Money }
     after  result.amount == amount and result.customer == case.customer
 ```
 
-Call form: `<access-parameter>.<operation>(args)`. The propagation excerpt in §4 shows calls through a registry.
+An access with no bounds is written `access Name`, without braces: spec §8.1. Call form: `<access-parameter>.<operation>(args)`. The propagation excerpt in §4 shows calls through a registry.
 
 ## 7. Constants
 
@@ -182,6 +182,24 @@ else
   Ok(Done)
 ```
 
+Indentation, where a block may open, and where a line-leading `else` sits: spec §3. A conditional directly after the `=` of a `let`:
+
+```brass
+# support/fees.brass — body excerpt
+let fee: Int = if amount > cap then
+  let over: Int = amount - cap
+  base + over
+else base
+```
+
+A function body on the `=` line takes no line-leading `else`:
+
+```brass
+# support/tier.brass — rejected: a body on the = line takes no line-leading else
+fn tier(n) = if n <= 50000 then 1
+else 2
+```
+
 `any` and `all`: spec §3.
 
 ```brass
@@ -201,7 +219,7 @@ registry.save_feeding(feeding.deliver(f, @@deliverer))?
 
 ## 9. Operators
 
-Precedence lookup, tightest first, reproduced from [spec §2.2](brass-core-spec.md#22-operator-precedence-and-grouping). That section also defines grouping and the placement of `with`, `enters`, `to`, and `->`. Arithmetic semantics: spec §2.1. The contract fragment: spec §11.1.
+Precedence lookup, tightest first, reproduced from [spec §2.2](brass-core-spec.md#22-operator-precedence-and-grouping). That section also defines grouping, the placement of `with`, `enters`, `to`, and `->`, and when an `if`, `any`, or `all` is parenthesized. Arithmetic semantics: spec §2.1. The contract fragment: spec §11.1.
 
 | # | Operators | Associativity |
 |---|---|---|
@@ -230,7 +248,7 @@ system park
   limit    impact_modules 12
 ```
 
-An entry point with no access uses `grants <module.fn>: none`; see spec §8.5.
+An entry point with no access uses `grants <module.fn>: none`; see spec §8.5. Several bindings are separated by commas on one line: spec §8.5.
 
 ## 11. `lock`
 
@@ -244,7 +262,7 @@ Query semantics and the report example: [spec §12](brass-core-spec.md#12-brass-
 
 Keyword lookup, reproduced from [spec §2.3](brass-core-spec.md#23-reserved-words). That section defines reservation scope and the distinction between keywords, built-ins, and tokens.
 
-- Language (29): `module import as interface private body type where it in is to and or not when with projects fn before after example access allow machine states initial enters const`.
+- Language (31): `module import as interface private body type where it in is to and or not when with projects fn before after example access allow machine states initial enters const true false`.
 - Body (8): `let if then else for break any all`.
 - System file (4): `system requires grants limit`.
 
@@ -253,3 +271,34 @@ Built-ins: `Ok Err Done None result length`. Tokens: `? @@ -> = #`. The fixed fo
 ## 14. Excluded forms
 
 Current exclusions: [spec §15](brass-core-spec.md#15-excluded-constructs). Deferred designs are kept in the private considerations file.
+
+## 15. Names, literals, comments, and source text
+
+Names, numbers, text, and commas: [spec §2](brass-core-spec.md#2-types-values-and-names). The characters a file may hold: [spec §2.4](brass-core-spec.md#24-source-files). Comments, blank lines, and indentation: [spec §3](brass-core-spec.md#3-functions-and-bodies).
+
+- Lowercase names: `paid_total`, `total2`, `as_`.
+- Uppercase names: `OpenCase`, `HTTPServer`.
+- Integer literals: `0`, `15`, `100000000`. A negative number is `-100`.
+- Float literals: `1.5`, `1.50`.
+- Boolean literals: `true`, `false`.
+- Empty literals: `[]` for an array, `{}` for a set.
+- A comment runs from `#` to the end of the line.
+
+Text literals and their escapes:
+
+```brass
+# park/signs.brass — text literal excerpts
+"say \"hi\""
+"first line\nsecond line"
+"caf\u{E9}"
+"cafe\u{301}"
+```
+
+| Spelling | Value |
+|---|---|
+| `\"` | double quote |
+| `\\` | backslash |
+| `\n` | line feed |
+| `\r` | carriage return |
+| `\t` | tab |
+| `\u{HEX}` | one Unicode scalar value, one to six hexadecimal digits, either case |
