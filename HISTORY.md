@@ -172,15 +172,20 @@ One rule shaped every answer: Brass runs on WebAssembly, so each answer has to w
 
 ## Week 13 — The first program
 
-Finished the remaining open questions. Most answers were "not yet": no new constructs, and contracts stay simple.
+Finished the remaining open questions. Most answers were "not yet": no new constructs, and contracts stay simple. Three small fixes went into the spec.
 
-Three small fixes went into the spec. One settles how the length of a text is counted. Each Unicode scalar value, the standard's unit for a character, counts as one. So a flag emoji counts as two, since it is stored as two letter codes, and the same text always gives the same count.
+Picked the first program the compiler must run: add two numbers. It is tiny, but it exercises every stage, from reading the source to running the result.
 
-Picked the first program the compiler must run: add two numbers. It is tiny, but it exercises every stage, from reading the source to running the result. The next target is the same function with a promise the checker must prove.
+Starting the parser exposed a gap. The spec left the finer points of source text unstated: casing, indentation, character use, Unicode specifics. Settled them in twenty-one small rules, checked against the existing code and by outside reviewers, who changed several.
+
+The rules are strict wherever a difference changes what a reviewer sees or what runs. Types and states begin uppercase and everything else is lowercase with underscores, so `refund_limit` and `refundLimit` cannot both exist. Invisible Unicode characters that reorder text on screen are rejected.
+
+The rules are in the spec. The parser is not written yet.
 
 **Questions at the time**
 
 - When a save fails because the record changed underneath it, is that a failure or a normal answer?
+- Will models stumble on strict rules more often than the rules prevent a misreading?
 
 ## Up next
 
