@@ -55,6 +55,10 @@ Refinements are defined in §7. Failure and absence types are defined in §5.1.
 | `Outcome<T>`, `Done` | §5.1 |
 | `Maybe<T>` | §5.1 |
 
+A type application takes exactly one type argument, as in `Array<Int>` and `Outcome<Maybe<Receipt>>`.
+
+Rejected: `Array<Int, Text>` gives a type two arguments.
+
 A record is declared as `type Name = { field: Type, … }`. A record type holds at least one field. Fields are written and read by name. `type Name = T` names an existing type. The two types are interchangeable.
 
 A sum is declared as `type Name = A | B`. Its arms are bare names without payloads. The built-in `Ok` and `Err` arms carry data (§5.1). `Map<K, V>`, unions of record types, and function values are not defined in v0.3.
