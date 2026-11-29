@@ -327,6 +327,10 @@ Operands, call arguments, and record fields evaluate left to right in source ord
 
 `@@name` marks an unfinished expression. A program containing a hole is rejected. `brass check` reports each hole's expected type and bindings in scope.
 
+A hole is written `@@` immediately followed by a lowercase name. The name follows the naming and reserved-word rules of §2 and §2.3.
+
+Rejected: `@@ deliverer`, `@@Deliverer` and `@@if` are not holes.
+
 ```brass
 # park/control.brass — rejected incomplete expression
 registry.save_feeding(feeding.deliver(f, @@deliverer))?
