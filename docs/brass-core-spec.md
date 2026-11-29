@@ -121,7 +121,7 @@ Rejected: `"\q"`, `"\u{}"`, `"\u{D800}"` and `"\u{110000}"`.
 
 `a ^ b` writes a large integer using exponentiation. Both operands must be constants evaluated at check time, and the exponent must be zero or positive. `a ^ 0` is `1`. This is not a runtime operation. For declared record projections, see §7.4.
 
-`const name: Type = value` declares a checker-known value inline. A table uses a record or array literal. Constants are part of the module recorded by `lock` (§10.2). A `const` name may appear wherever a literal of its type may, including contracts and refinements.
+`const name: Type = value` declares a checker-known value inline. A table uses a record or array literal. Constants are part of the module recorded by `lock` (§10.2). A `const` name may appear wherever a literal of its type may, including contracts and refinements. The bound of a `limit` is the exception (§10.1).
 
 ```brass
 # bank/types.brass — constant excerpt
@@ -164,6 +164,10 @@ Operators bind in this order, tightest first.
 | 8 | `not` | prefix; `not a == b` is `not (a == b)` |
 | 9 | `and`, `or` | left; not mixed at one parenthesis level |
 
+Calls, member access and failure propagation may form a postfix chain, grouped from left to right: `f(x)?.field` calls `f`, propagates a failure, then reads `field`.
+
+A `-x` or a `not` written as an operand of an operator that binds tighter than it is parenthesized. `a * -b` and `a == -1` need no parentheses, because `-x` binds tighter than `*` and `==`.
+
 `with` and `enters` take the full level 1–2 expression on their left, do not chain, and are parenthesized to compose. `@@name` is a primary expression (§3.2). `to` is range syntax, not an operator. `->` is return-type syntax only.
 
 At one parenthesis level, a condition may use `and` or `or`, not both. Mixing them is rejected. The checker never inserts parentheses.
@@ -185,6 +189,8 @@ These are positions, not permissions. The branch and layout rules of §3 still a
 
 Rejected: `a < b < c` chains comparisons. Write `a < b and b < c`.
 Rejected: `a and b or c` mixes operators. Write `(a and b) or c` or `a and (b or c)`.
+Rejected: `a == not b` uses `not` as an operand of `==`. Write `a == (not b)`.
+Rejected: `2 ^ -n` uses `-n` as an operand of `^`. Write `2 ^ (-n)`.
 Rejected: `ready and all x in xs where x > 0 and armed` uses `all` as an operand. Write `ready and (all x in xs where x > 0) and armed` or `ready and (all x in xs where x > 0 and armed)`.
 Rejected: `for i in 1 to if short then 3 else 10 + offset` uses `if` as a range endpoint. Write `1 to (if short then 3 else 10) + offset` or `1 to (if short then 3 else 10 + offset)`.
 
@@ -513,11 +519,15 @@ Refinement syntax is defined in §7.1. Tests are defined in §7.2.
 
 ### 7.1 The form
 
-`Type where <condition>` may appear wherever a type is written: a `type` line, a record field, a parameter, a return type, a `let`. The condition is the fragment of §11.1.
+`Type where <condition>` may appear wherever a type is written, except inside a type argument: a `type` line, a record field, a parameter, a return type, a `let`. The condition is the fragment of §11.1.
 
 A `where` directly follows the type it narrows. No line break comes between the end of a type and its `where`, except inside an open delimiter, where line breaks carry no meaning (§2). On a record type that spans lines, the `where` follows the closing `}`.
 
 Rejected: outside an open delimiter, a `where` on its own line beneath the type it narrows.
+
+A refinement used as a type argument must first be declared with `type`. In `Array<AboveThree> where it.length in 0 to 50`, `AboveThree` narrows each element and the `where` narrows the array.
+
+Rejected: `Array<Int where it > 3>` writes a refinement inside a type argument. Declare `type AboveThree = Int where it > 3` and write `Array<AboveThree>`.
 
 `it` is the value being refined. Its fields are written `it.field`, at any depth by dotted path. A bare field name is rejected. `length` follows the same rule: `Array<T> where it.length in 0 to 50`.
 
@@ -567,7 +577,9 @@ A refinement established by a test on a name holds until the name is rebound. Th
 
 `x in {A, B}` is set membership, and a single value is `in {A}`; `x in s` where `s` names a set, an access bound or a `const` set, is membership in that set. For iteration, see §3. For machine-state tests and conditional-field reads, see §9.4.
 
-`is` takes a type or a result arm. `x is T` tests a refinement (§7.2). `x is Ok` and `x is Err` ask which arm an `Outcome` holds. `is` never takes a value: `x is None` is a rejection, and `x == None` is the test (§5.1).
+`is` takes a type or a result arm. After `is`, a type is written as a name, optionally qualified by a module alias. A type application must first be named. `x is T` tests a refinement (§7.2). `x is Ok` and `x is Err` ask which arm an `Outcome` holds. `is` never takes a value: `x is None` is a rejection, and `x == None` is the test (§5.1).
+
+Rejected: `xs is Array<AboveThree>` writes a type application after `is`.
 
 When the left side is a set, `in` is inclusion.
 
@@ -842,7 +854,9 @@ system park
 
 Rejected: `v0.02`, `v1.`, `v1.2-beta`, and `1.2` written as a release.
 
-`limit <subject> <bound>` sets a bound and binds nothing. Every subject names its unit. `cpu_ms`, `memory_bytes`, and `transcript_bytes` are required. Omitting any is a rejection.
+`limit <subject> <bound>` sets a bound and binds nothing. On a `limit` line, the bound is an integer literal. Every subject names its unit. `cpu_ms`, `memory_bytes`, and `transcript_bytes` are required. Omitting any is a rejection.
+
+Rejected: `limit cpu_ms park.limits.cpu_ms` names a constant as a bound.
 
 `limit impact_modules` is an optional review policy. Exceeding it produces a review notice, not a check failure. When omitted, no impact cap applies. The impact count is provisional (§12.2).
 
