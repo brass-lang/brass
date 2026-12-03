@@ -72,6 +72,10 @@ type Receipt = { amount: Int, customer: Int }
 
 Rejected: `type Name = {}` declares a record with no fields.
 
+A declared type may not take the name of a built-in type: `Int8`, `Int16`, `Int32`, `Int64`, `Int`, `Float`, `Bool`, `Text`, `Bytes`, `Array`, `Set`, `Outcome`, `FailureCode`, `Done` or `Maybe`.
+
+A record type may not reach itself through a cycle of record-valued fields, none declared with `when` (§9.4), directly or through other records, resolving aliases along the path. Such a type has no finite value.
+
 Type, constructor and state names begin uppercase. Access and machine names are type names. Every other user-defined name begins lowercase. A name with the wrong initial case is rejected. A keyword is never a legal name. Reserved words are listed in §2.3.
 
 A lowercase name is a lowercase ASCII letter followed by lowercase ASCII letters, digits and `_`. An uppercase name is an uppercase ASCII letter followed by ASCII letters and digits. Names are case-sensitive. `paid_total`, `total2`, `as_`, `OpenCase` and `HTTPServer` are names.
@@ -92,7 +96,7 @@ Every literal takes its type from its position: a typed `let`, an argument, a re
 
 In expression position, `{}` is a set literal with no elements. Its element type comes from its position, as for any literal. With no typed position it is rejected, as in `{} in {}`. It is never a record: where a record is required it is a type mismatch.
 
-An integer literal is `0`, or a digit from 1 to 9 followed by zero or more digits. A float literal is an integer literal, a point, and one or more digits. There are no leading zeros, digit separators, exponents, other bases or suffixes. `0` is the one spelling of zero, so `00`, `0.0` and `0.00` are rejected. `1.50` is accepted. `0` is legal in a `Float` position. A literal with a point, such as `1.5`, is rejected in an integer position.
+An integer literal is `0`, or a digit from 1 to 9 followed by zero or more digits. A float literal is an integer literal, a point, and one or more digits. There are no leading zeros, digit separators, exponents, other bases or suffixes. `0` is the one spelling of zero, so `00`, `0.0` and `0.00` are rejected. `1.50` is accepted. `0` is legal in a `Float` position. A literal with a point, such as `1.5`, is rejected in an integer position. A float literal is rounded to the nearest binary64 value, ties to even. A literal whose rounding gives infinity is rejected.
 
 Rejected: `007`, `1_000`, `1e6`, `0x1F`, `1.` and `.5`.
 
@@ -132,7 +136,7 @@ Rejected: loading a constant from a file is not a defined form.
 
 ### 2.1 Arithmetic
 
-`+ - * /` apply to two integers or two floats of one type, never mixed. `-x` negates an integer or float. A negative literal is written `-100`. Negating an integer's minimum value overflows and aborts like any other overflow. `%` and `^` are integer only.
+`+ - * /` apply to two integers or two floats of one type, never mixed. `-x` negates an integer or float. A negative literal is written `-100`. In a `Float` position, `-0` applies floating-point negation to zero and produces negative zero. Negating an integer's minimum value overflows and aborts like any other overflow. `%` and `^` are integer only.
 
 `++` joins two `Text` values or two arrays of one element type and nothing else. `+` never joins.
 
@@ -215,7 +219,7 @@ A source file holds none of the twelve Unicode direction-control characters as r
 
 ## 3. Functions and bodies
 
-A function has a typed declaration, `fn name(params) -> Type`, and a body, `fn name(params) = …`, with parameter names only. Declaration placement is defined in §4. Contracts are defined in §6. For fallible functions, see §5.1. For body replacement, see §11.2.
+A function has a typed declaration, `fn name(params) -> Type`, and a body, `fn name(params) = …`, with parameter names only. A body lists its declaration's parameter names, in the same order. Declaration placement is defined in §4. Contracts are defined in §6. For fallible functions, see §5.1. For body replacement, see §11.2.
 
 **Body result.** Lines run from top to bottom. The last line is the function's value.
 
@@ -272,7 +276,9 @@ On one line, the branch after `then` may not begin with `if`. This holds even wh
 
 Rejected: `if a then if b then 1 else 2 else 3`. Write `if a then (if b then 1 else 2) else 3`.
 
-**Bindings.** Every `let` names its type: `let name: Type = expr`. An untyped `let`, a type mismatch, or an unused `let` is a rejection. The unused-binding rule checks only whether the binding is used; a loop variable may go unread.
+**Bindings.** Every `let` names its type: `let name: Type = expr`. An untyped `let`, a type mismatch, or an unused `let` is a rejection. The unused-binding rule checks only whether the binding is used; a loop variable may go unread. Being the target of a rebinding is not a read. A `let` that is never read is unused.
+
+A parameter, a `let` or a loop variable may not take a name already visible where it stands: a parameter, a binding in scope, an import alias, or a function or constant of the module. The same name may be bound in two functions, or in two blocks neither of which encloses the other.
 
 `name = expr` rebinds a local `let` to a value of the same type. Parameters, loop variables, and interface names cannot be rebound. A rebinding inside a `for` block survives the loop, as any rebinding does. Only the loop variable is gone after it. If an `if` branch does not rebind a name, it keeps its old value on that branch.
 
@@ -351,6 +357,10 @@ A module occupies one file. It starts with `module <name>`, without a version, f
 An interface determines authority, inputs, outputs, contracts, constants, and legal state transitions. It does not determine what a body computes. `body` holds implementations for public and private functions. Function syntax is defined in §3.
 
 A function declared in neither `interface` nor `private` is rejected. `private` appears only in that heading. There are no visibility modifiers and no export list: disclosure follows placement.
+
+Each module-level type, constant, access, machine or function name is declared once. A function body implements its matching declaration; the two are one function, not two declarations. Local bindings and record fields have scopes of their own.
+
+Each function declared in `interface` or `private` has exactly one body, in the same module. An `allow` has no body (§8.1).
 
 ```brass
 # park/control.brass — module layout
@@ -719,6 +729,8 @@ Rejected: `clock = time.Clock {}`. Write `clock = time.Clock`.
 
 A function is reachable from outside the program exactly when `system` has a `grants` line for it. A function that holds no access is exposed with `grants <module.fn>: none`. The host starts an entry point by its module-qualified name; there is no bare `main`.
 
+A `grants` line names a function declared in `interface`. A private function is not an entry point. A function is named by at most one `grants` line.
+
 Whether a transport serves an entry point is a hosting setting, not a language fact.
 
 **At the boundary**, `brass` generates an adapter from the entry point's declaration. The adapter checks incoming data against the parameter types and evaluates every `before` of the entry point. The function runs only when all checks pass.
@@ -854,7 +866,7 @@ system park
 
 Rejected: `v0.02`, `v1.`, `v1.2-beta`, and `1.2` written as a release.
 
-`limit <subject> <bound>` sets a bound and binds nothing. On a `limit` line, the bound is an integer literal. Every subject names its unit. `cpu_ms`, `memory_bytes`, and `transcript_bytes` are required. Omitting any is a rejection.
+`limit <subject> <bound>` sets a bound and binds nothing. On a `limit` line, the bound is an integer literal. Every subject names its unit. `cpu_ms`, `memory_bytes`, and `transcript_bytes` are required. Omitting any is a rejection. A `limit` line names one of the subjects in the table below. Each limit subject appears at most once.
 
 Rejected: `limit cpu_ms park.limits.cpu_ms` names a constant as a bound.
 
@@ -1040,6 +1052,8 @@ The following constructs are excluded:
 Other exclusions are stated with their rules: collections and function values (§2), loops and early return (§3), identity and finalizers (§3.1), access storage (§8.1), and machine composition (§9.1).
 
 Exclusions of spelling and layout are stated with their rules: literal, name, and comma forms (§2), source characters (§2.4), block layout (§3), clause order (§6), empty braces (§2, §8.1, §8.5, §9.3), and `grants` layout (§8.5).
+
+Exclusions of naming and declaration are stated with their rules: built-in type names, recursive records, and float literals that round to infinity (§2), names already visible (§3), repeated declarations and bodies (§4), `grants` lines (§8.5), and `limit` subjects (§10.1).
 
 Deferred designs and their reconsideration conditions are in the private considerations file. Decisions and historical forms are recorded in the private change record.
 
