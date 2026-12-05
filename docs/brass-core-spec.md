@@ -402,7 +402,7 @@ A fallible function declares `-> Outcome<T>` in full. This return type is the on
 
 A function with no success payload declares `-> Outcome<Done>`. `Done` is both the type and its one value.
 
-`Err` always takes a code from the closed set and text for the transcript and reader. A body may choose a code when constructing an `Err`, but cannot read one. It can only test `x is Err` and pass the value on.
+`Err` always takes a code from the closed set and text for the transcript and reader. A body may choose a code other than `Unknown` when constructing an `Err`, but cannot read one. It can only test `x is Err` and pass the value on. A body may forward an `Unknown` unchanged, including through `?`.
 
 A failure code describes the operation that produced it. An `Unauthorized` passed up by `?` says that operation had no effect. Effects from earlier operations in the same function remain (§10.4).
 
@@ -626,6 +626,8 @@ A function reaches the outside only through an access it received as a parameter
 
 An access declaration includes braces exactly when it declares one or more bounds. An access with no bounds is written `access Name`. Empty bounds braces are rejected.
 
+Within one access, each bound has its own name. Within one access, each `allow` has its own name. A parameter of an `allow` may not take the name of a bound of its access. Neither a bound nor a parameter of an `allow` may be named `result`.
+
 `<access-parameter>.<allow>(args)` is how a body calls one. Every `allow` returns `Outcome<T>`, written in full; there is no total `allow`.
 
 ```brass
@@ -715,6 +717,8 @@ A task is one call of an entry point by the host, from its start until it return
 The bindings of a `grants` line are separated by commas and written on one line. A line break is allowed only inside a binding's braces. Order carries no meaning. Type names on the right resolve in that function's module, through its own imports.
 
 A grant naming a parameter the function does not declare, an access parameter left without a grant, or a grant whose values do not fit the parameter's type (§8.4) is a rejection.
+
+A `grants` line fills each access parameter of its function exactly once. Each binding supplies exactly one value for each declared bound of its access, and no other bounds.
 
 A grant carries bounds and identifiers, never secrets. The host maps identifiers to credentials it holds outside Brass.
 
@@ -1053,7 +1057,7 @@ Other exclusions are stated with their rules: collections and function values (�
 
 Exclusions of spelling and layout are stated with their rules: literal, name, and comma forms (§2), source characters (§2.4), block layout (§3), clause order (§6), empty braces (§2, §8.1, §8.5, §9.3), and `grants` layout (§8.5).
 
-Exclusions of naming and declaration are stated with their rules: built-in type names, recursive records, and float literals that round to infinity (§2), names already visible (§3), repeated declarations and bodies (§4), `grants` lines (§8.5), and `limit` subjects (§10.1).
+Exclusions of naming and declaration are stated with their rules: built-in type names, recursive records, and float literals that round to infinity (§2), names already visible (§3), repeated declarations and bodies (§4), names inside an access (§8.1), `grants` lines (§8.5), and `limit` subjects (§10.1).
 
 Deferred designs and their reconsideration conditions are in the private considerations file. Decisions and historical forms are recorded in the private change record.
 
