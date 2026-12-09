@@ -187,6 +187,27 @@ The rules are in the spec. The parser is not written yet.
 - When a save fails because the record changed underneath it, is that a failure or a normal answer?
 - Will models stumble on strict rules more often than the rules prevent a misreading?
 
+## Week 14 — The compiler takes shape
+
+With the parser written and "add two numbers" running, the week went to the next three milestones. Each ended in something that runs.
+
+- **A first subset, start to finish.** Source goes in, a WebAssembly component comes out, and a small host runs it. The host is the program that loads a Brass program, hands it what it was granted and holds it to its limits.
+- **One access.** An access is how a Brass program reaches the outside world, such as a cash drawer. The host checks every call against what the program was granted, refuses the rest and records each one.
+- **The boundary and `lock`.** An entry point checks its input before any code runs. Every build writes a file naming the exact sources and tools, and the host refuses a program that does not match it.
+
+Building kept finding places where the spec said nothing. The first checker needed thirteen rules the spec did not state, and accesses needed a few more, such as whether two things inside one access may share a name. Each was decided first and written into the spec second. The compiler did not settle any of them.
+
+One rule came out of this: a limit of the compiler is never a rule of the language. Every rejection says which it is. Either the spec forbids the program, or the compiler does not build that form yet.
+
+The plan grew. The fifth milestone was too large and became four, so there are eight in all. The first of the four, more kinds of values and checked examples, was built on the last day.
+
+Set one condition for later: before the compiler is published, an outside reviewer audits it.
+
+**Questions at the time**
+
+- How many more gaps in the spec will the remaining milestones find?
+- Can the checker prove a promise quickly enough to run after every edit?
+
 ## Up next
 
 Brass today bounds what a program may ever do. Two failures remain, and the work after v0.3 goes at them.
