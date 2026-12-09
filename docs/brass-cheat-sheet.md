@@ -65,12 +65,12 @@ body
 
 ## Names
 
-| What | Case | Example |
+| What | First letter | Example |
 |---|---|---|
-| types, constructors, states | Uppercase | `Paddock`, `Species.Rex` |
+| types, cases, states | Uppercase | `Paddock`, `Species.Rex` |
 | every other name: modules, functions, parameters, fields, aliases, constants, bindings | lowercase | `park.doors`, `secure`, `p.id` |
 
-Constructors are qualified by their type: `Species.Rex`, `FailureCode.NotFound`. `Ok`, `Err`, `Done` and `None` stay bare. A keyword is never a name.
+Cases are qualified by their type: `Species.Rex`, `FailureCode.NotFound`. `Ok`, `Err`, `Done` and `None` stay bare. A keyword is never a name.
 
 A lowercase name uses lowercase ASCII letters, digits and `_`, and starts with a letter: `max_heads`. An uppercase name uses ASCII letters and digits, with no `_`: `OpenPaddock`.
 
@@ -160,7 +160,7 @@ let q: Paddock = p with { species: Species.Raptor }   # a copy; p is unchanged
 
 - **`with` copies a record** and replaces only the fields named.
 - **Equality is structural.** Two records with equal fields are equal.
-- **Sums carry no data.** `Ok` and `Err` are the only arms that do.
+- **Sums carry no data.** `Ok` and `Err` are the only cases that do.
 
 ## If and else
 

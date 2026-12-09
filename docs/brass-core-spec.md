@@ -61,7 +61,7 @@ Rejected: `Array<Int, Text>` gives a type two arguments.
 
 A record is declared as `type Name = { field: Type, … }`. A record type holds at least one field. Fields are written and read by name. `type Name = T` names an existing type. The two types are interchangeable.
 
-A sum is declared as `type Name = A | B`. Its arms are bare names without payloads. A sum names each of its arms once. In a sum declaration, an arm name declares a value of that sum. It does not refer to a type, even one with the same name. The built-in `Ok` and `Err` arms carry data (§5.1). `Map<K, V>`, unions of record types, and function values are not defined in v0.3.
+A sum is declared as `type Name = A | B`. Its cases are bare names without payloads. A sum names each of its cases once. In a sum declaration, a case name declares a value of that sum. It does not refer to a type, even one with the same name. The built-in `Ok` and `Err` cases carry data (§5.1). `Map<K, V>`, unions of record types, and function values are not defined in v0.3.
 
 ```brass
 # support/types.brass — declaration excerpts
@@ -76,7 +76,7 @@ A declared type may not take the name of a built-in type: `Int8`, `Int16`, `Int3
 
 A record type may not reach itself through a cycle of record-valued fields, none declared with `when` (§9.4), directly or through other records, resolving aliases along the path. Such a type has no finite value. The same rejection applies when a field on the cycle holds the record inside a `Maybe`, an array or a set, at any depth of nesting. As above, the rule covers only a cycle on which no field is declared with `when`.
 
-Type, constructor and state names begin uppercase. Access and machine names are type names. Every other user-defined name begins lowercase. A name with the wrong initial case is rejected. A keyword is never a legal name. Reserved words are listed in §2.3.
+Type, case and state names begin uppercase. Access and machine names are type names. Every other user-defined name begins lowercase. A name with the wrong capitalization of its first letter is rejected. A keyword is never a legal name. Reserved words are listed in §2.3.
 
 A lowercase name is a lowercase ASCII letter followed by lowercase ASCII letters, digits and `_`. An uppercase name is an uppercase ASCII letter followed by ASCII letters and digits. Names are case-sensitive. `paid_total`, `total2`, `as_`, `OpenCase` and `HTTPServer` are names.
 
@@ -90,7 +90,7 @@ A comma separates two items. A comma directly before a closing `)`, `]` or `}`, 
 Rejected: outside an open delimiter, a line that ends after the `<` of a comparison, with the right operand on the next line.
 Rejected: `[a, b,]` puts a comma before the closing bracket.
 
-Constructors are qualified by their type: `CaseStatus.Open`, `FailureCode.NotFound`. Built-ins `Ok`, `Err`, `Done`, and `None` stay bare, as do states inside their own machine declaration. Qualification lets a type and constructor share a name.
+Cases are qualified by their type: `CaseStatus.Open`, `FailureCode.NotFound`. Built-ins `Ok`, `Err`, `Done`, and `None` stay bare, as do states inside their own machine declaration. Qualification lets a type and a case share a name.
 
 Every literal takes its type from its position: a typed `let`, an argument, a return, a field, or the other operand of an operator. A literal in no typed position is a rejection.
 
@@ -378,7 +378,7 @@ body
 
 Every import binds a file-local alias: `import <name> as <alias>`. Every imported name is used as `alias.name`. Bare imported names, shared aliases, aliases matching parameter names, and import cycles are rejected.
 
-Names resolve in the system's source tree or through a `requires` line (§10.1). A name resolving in both places, or neither, is rejected. `lock` records each resolution. Base types and built-ins are not imported. For authority, see §8.
+Names resolve in the system's source tree or through a `requires` line (§10.1). A name resolving in both places, or neither, is rejected. `lock` records each resolution. Built-in types and other built-ins are not imported. For authority, see §8.
 
 The interface hash covers its declarations with comments and whitespace between tokens removed. Text literals are hashed exactly. A `#` comment directly above a declaration is shown by `brass info` and is outside the hash.
 
@@ -439,7 +439,7 @@ A `Maybe<T>` holds either a `T` or `None`. The caller passes the value itself or
 
 Where `x != None` holds, `x` counts as a `T`. Where `x == None` holds, `x` is `None`. The `else` of either test establishes the opposite condition.
 
-Combination with other tests follows §7.2. A `Maybe<T>` is legal for any `T` except another `Maybe`: `Maybe<Maybe<T>>` is a rejection. `Maybe<T>` has no unwrapping operator or default value. Constructor matching is not defined in v0.3.
+Combination with other tests follows §7.2. A `Maybe<T>` is legal for any `T` except another `Maybe`: `Maybe<Maybe<T>>` is a rejection. `Maybe<T>` has no unwrapping operator or default value. Matching on cases is not defined in v0.3.
 
 ```brass
 # park/control.brass
@@ -516,7 +516,7 @@ fn fizz(i: Int where it in 1 to 100) -> Text
   example fizz(7) == "7"
 ```
 
-- **Values.** Every argument and the expected value are concrete: a literal, a constructor, a record, array or set literal of concrete values, or a `const` name.
+- **Values.** Every argument and the expected value are concrete: a literal, a case, a record, array or set literal of concrete values, or a `const` name.
 - **Placement.** An `example` may sit under a total `fn` with no access parameter. On a function that returns `Outcome`, an `allow`, or a function that takes an access, it is a rejection.
 - **Inputs are legal calls.** The arguments must satisfy the parameter types and every `before`. One that does not is a rejection naming the type or clause.
 - **The check runs it.** `brass check` evaluates every example. A result not equal to the expected value is a rejection that prints both. Each example has one step counter, shared by every function it calls. A step is one call of a declared function, the example's own call included, or one pass of a loop. Each element that an `any` or an `all` tests is one pass. Nothing else counts. 1,000,000 steps are allowed, and the step after that rejects the example. This budget is fixed. An example whose call aborts on integer overflow (§10.4) is rejected. The report names the cause and the operation's place in the source. If a limit of the checking tool itself, such as its memory or its running time, prevents an example from being evaluated and compared with its expected value, the report says `not checked` and names the limit. The program is not rejected, and the check does not pass: a check passes only when every example finishes and passes. The step budget is not such a limit. Exceeding it is a rejection.
@@ -587,7 +587,7 @@ A refinement established by a test on a name holds until the name is rebound. Th
 
 `x in {A, B}` is set membership, and a single value is `in {A}`; `x in s` where `s` names a set, an access bound or a `const` set, is membership in that set. For iteration, see §3. For machine-state tests and conditional-field reads, see §9.4.
 
-`is` takes a type or a result arm. After `is`, a type is written as a name, optionally qualified by a module alias. A type application must first be named. `x is T` tests a refinement (§7.2). `x is Ok` and `x is Err` ask which arm an `Outcome` holds. `is` never takes a value: `x is None` is a rejection, and `x == None` is the test (§5.1).
+`is` takes a type or a case of an `Outcome`. After `is`, a type is written as a name, optionally qualified by a module alias. A type application must first be named. `x is T` tests a refinement (§7.2). `x is Ok` and `x is Err` ask which case an `Outcome` holds. `is` never takes a value: `x is None` is a rejection, and `x == None` is the test (§5.1).
 
 Rejected: `xs is Array<AboveThree>` writes a type application after `is`.
 
@@ -679,11 +679,11 @@ The budget bounds admission. It bounds consumption only as far as the host can s
 
 ### 8.3 Authority checks and contracts on an `allow`
 
-A `before` on an `allow` has two kinds of conjunct, and each is checked differently. An **authority check** is a conjunct that names a bound of the access.
+A `before` on an `allow` has one or more parts: the conditions joined by `and`. A condition built with `or` or `not` is one part. There are two kinds of part, and each is checked differently. An **authority check** is a part that names a bound of the access.
 
 The runtime evaluates it before the call and refuses with `Err(FailureCode.Unauthorized, …)`, before the operation or any side effect; it reports enforced. The runtime checks the budget (§8.2) only after every authority check has passed.
 
-It is rejected at check time only when the argument's value is known to the checker, a literal, a `const` name, or a value the checker can show to be one, and violates the bound. A known argument is checked under every grant whose entry point reaches that call, directly or through other functions. The call is rejected if the argument violates the bound under any of those grants. Every other conjunct is a **contract**: the caller proves it or the program is rejected (§6).
+It is rejected at check time only when the argument's value is known to the checker, a literal, a `const` name, or a value the checker can show to be one, and violates the bound. A known argument is checked under every grant whose entry point reaches that call, directly or through other functions. The call is rejected if the argument violates the bound under any of those grants. Every other part is a **contract**: the caller proves it or the program is rejected (§6).
 
 An `after` on an `allow` is enforced at the boundary. The runtime checks every successful reply. A violation aborts the task and is recorded in the transcript (§10.4). A caller's proof may use the clause as a fact; tier propagation is defined in §6.
 
@@ -1057,7 +1057,7 @@ Other exclusions are stated with their rules: collections and function values (�
 
 Exclusions of spelling and layout are stated with their rules: literal, name, and comma forms (§2), source characters (§2.4), block layout (§3), clause order (§6), empty braces (§2, §8.1, §8.5, §9.3), and `grants` layout (§8.5).
 
-Exclusions of naming and declaration are stated with their rules: built-in type names, repeated sum arms, recursive records, circular constants, and float literals that round to infinity (§2), names already visible (§3), repeated declarations and bodies (§4), names inside an access (§8.1), `grants` lines (§8.5), and `limit` subjects (§10.1).
+Exclusions of naming and declaration are stated with their rules: built-in type names, repeated cases of a sum, recursive records, circular constants, and float literals that round to infinity (§2), names already visible (§3), repeated declarations and bodies (§4), names inside an access (§8.1), `grants` lines (§8.5), and `limit` subjects (§10.1).
 
 Deferred designs and their reconsideration conditions are in the private considerations file. Decisions and historical forms are recorded in the private change record.
 

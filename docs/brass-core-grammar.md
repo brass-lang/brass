@@ -47,7 +47,7 @@ type Account = { id: Int, balance: Int }
   projects to AccountRef
 ```
 
-Base types: `Int8 Int16 Int32 Int64 Int Float Bool Text Bytes Array<T> Set<T> Outcome<T> Done Maybe<T>`. Literal typing and constructor qualification: spec §2. Where a `where` sits: spec §7.1. How names and literals are spelled: §15 below.
+Built-in types: `Int8 Int16 Int32 Int64 Int Float Bool Text Bytes Array<T> Set<T> Outcome<T> Done Maybe<T>`. Literal typing and how a case is qualified: spec §2. Where a `where` sits: spec §7.1. How names and literals are spelled: §15 below.
 
 ## 3. Functions, contracts, and examples
 
@@ -208,7 +208,7 @@ fn any_feverish(animals) = any a in animals where a is Feverish
 fn all_fever_free(animals) = all a in animals where not (a is Feverish)
 ```
 
-Membership uses `x in lo to hi`, `x in {A, B}`, or `x in set`; type and result-arm tests use `x is Type`, `x is Ok`, or `x is Err`. Rules: spec §7.2–§7.3. Array filtering is shown once in spec §3.
+Membership uses `x in lo to hi`, `x in {A, B}`, or `x in set`; type tests and `Outcome` case tests use `x is Type`, `x is Ok`, or `x is Err`. Rules: spec §7.2–§7.3. Array filtering is shown once in spec §3.
 
 Unfinished expressions: [spec §3.2](brass-core-spec.md#32-a-hole-marks-an-unfinished-expression).
 
