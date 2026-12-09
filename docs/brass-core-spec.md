@@ -61,7 +61,7 @@ Rejected: `Array<Int, Text>` gives a type two arguments.
 
 A record is declared as `type Name = { field: Type, … }`. A record type holds at least one field. Fields are written and read by name. `type Name = T` names an existing type. The two types are interchangeable.
 
-A sum is declared as `type Name = A | B`. Its arms are bare names without payloads. The built-in `Ok` and `Err` arms carry data (§5.1). `Map<K, V>`, unions of record types, and function values are not defined in v0.3.
+A sum is declared as `type Name = A | B`. Its arms are bare names without payloads. A sum names each of its arms once. In a sum declaration, an arm name declares a value of that sum. It does not refer to a type, even one with the same name. The built-in `Ok` and `Err` arms carry data (§5.1). `Map<K, V>`, unions of record types, and function values are not defined in v0.3.
 
 ```brass
 # support/types.brass — declaration excerpts
@@ -74,7 +74,7 @@ Rejected: `type Name = {}` declares a record with no fields.
 
 A declared type may not take the name of a built-in type: `Int8`, `Int16`, `Int32`, `Int64`, `Int`, `Float`, `Bool`, `Text`, `Bytes`, `Array`, `Set`, `Outcome`, `FailureCode`, `Done` or `Maybe`.
 
-A record type may not reach itself through a cycle of record-valued fields, none declared with `when` (§9.4), directly or through other records, resolving aliases along the path. Such a type has no finite value.
+A record type may not reach itself through a cycle of record-valued fields, none declared with `when` (§9.4), directly or through other records, resolving aliases along the path. Such a type has no finite value. The same rejection applies when a field on the cycle holds the record inside a `Maybe`, an array or a set, at any depth of nesting. As above, the rule covers only a cycle on which no field is declared with `when`.
 
 Type, constructor and state names begin uppercase. Access and machine names are type names. Every other user-defined name begins lowercase. A name with the wrong initial case is rejected. A keyword is never a legal name. Reserved words are listed in §2.3.
 
@@ -125,7 +125,7 @@ Rejected: `"\q"`, `"\u{}"`, `"\u{D800}"` and `"\u{110000}"`.
 
 `a ^ b` writes a large integer using exponentiation. Both operands must be constants evaluated at check time, and the exponent must be zero or positive. `a ^ 0` is `1`. This is not a runtime operation. For declared record projections, see §7.4.
 
-`const name: Type = value` declares a checker-known value inline. A table uses a record or array literal. Constants are part of the module recorded by `lock` (§10.2). A `const` name may appear wherever a literal of its type may, including contracts and refinements. The bound of a `limit` is the exception (§10.1).
+`const name: Type = value` declares a checker-known value inline. The value of a constant may not refer to that constant, directly or through other constants. A table uses a record or array literal. Constants are part of the module recorded by `lock` (§10.2). A `const` name may appear wherever a literal of its type may, including contracts and refinements. The bound of a `limit` is the exception (§10.1).
 
 ```brass
 # bank/types.brass — constant excerpt
@@ -433,7 +433,7 @@ fn deliver_as(registry, by, paddock) =
 
 **`Maybe<T>`.** A value that may be absent has the type `Maybe<T>`, and only such a value may be absent.
 
-A `Maybe<T>` holds either a `T` or `None`. The caller passes the value itself or writes `None`. An omitted argument is not supplied as `None`. A `T` is accepted where a `Maybe<T>` is expected. Other permitted conversions are indexed in §15.
+A `Maybe<T>` holds either a `T` or `None`. The caller passes the value itself or writes `None`. An omitted argument is not supplied as `None`. A `T` is accepted where a `Maybe<T>` is expected. A value accepted as `T` by a refinement conversion (§7.1) is also accepted where `Maybe<T>` is expected. Other permitted conversions are indexed in §15.
 
 `None` is accepted where any `Maybe<T>` is expected and nowhere else. Its type comes from its position.
 
@@ -516,11 +516,11 @@ fn fizz(i: Int where it in 1 to 100) -> Text
   example fizz(7) == "7"
 ```
 
-- **Values.** Every argument and the expected value are concrete: a literal, a constructor, a record or array literal of concrete values, or a `const` name.
+- **Values.** Every argument and the expected value are concrete: a literal, a constructor, a record, array or set literal of concrete values, or a `const` name.
 - **Placement.** An `example` may sit under a total `fn` with no access parameter. On a function that returns `Outcome`, an `allow`, or a function that takes an access, it is a rejection.
 - **Inputs are legal calls.** The arguments must satisfy the parameter types and every `before`. One that does not is a rejection naming the type or clause.
-- **The check runs it.** `brass check` evaluates every example. A result not equal to the expected value is a rejection that prints both. An example exceeding 1,000,000 evaluation steps is rejected. This budget is fixed.
-- **Report.** A report lists an example as `tested`, never as proven, and it has no tier. It establishes no fact for the checker and stands in for no `before` or `after`. A regenerated body must pass it as required by §11.2.
+- **The check runs it.** `brass check` evaluates every example. A result not equal to the expected value is a rejection that prints both. Each example has one step counter, shared by every function it calls. A step is one call of a declared function, the example's own call included, or one pass of a loop. Each element that an `any` or an `all` tests is one pass. Nothing else counts. 1,000,000 steps are allowed, and the step after that rejects the example. This budget is fixed. An example whose call aborts on integer overflow (§10.4) is rejected. The report names the cause and the operation's place in the source. If a limit of the checking tool itself, such as its memory or its running time, prevents an example from being evaluated and compared with its expected value, the report says `not checked` and names the limit. The program is not rejected, and the check does not pass: a check passes only when every example finishes and passes. The step budget is not such a limit. Exceeding it is a rejection.
+- **Report.** A report lists a passed example as `tested`, never as proven, and it has no tier. It establishes no fact for the checker and stands in for no `before` or `after`. A regenerated body must pass it as required by §11.2.
 - **Excluded forms.** No fixtures, generators, mocks, or assertion forms beyond `==`.
 
 ## 7. A refinement is a named condition
@@ -552,7 +552,7 @@ type OpenCase = CaseRecord where it.status in {CaseStatus.Open}
 type Deliverer = staff.Staff where it.role in {staff.Role.Keeper}
 ```
 
-A refinement of a refinement stacks the conditions. A refined value is accepted wherever its base is expected. A base value is not accepted where a refinement is expected. The call is rejected with both types named. An empty refinement, one no value can satisfy, is a rejection.
+A refinement of a refinement stacks the conditions. A refined value is accepted wherever its base is expected. For a refinement of a refinement, each type in the chain is its base. The same holds inside an array, a set, a `Maybe` and an `Outcome`: when `R` is accepted where `B` is expected by this rule, `Array<R>` is accepted where `Array<B>` is expected, and likewise `Set<R>`, `Maybe<R>` and `Outcome<R>`. This applies at any depth of nesting, and never in reverse. These are the refinement conversions. No conversion to a `Maybe` (§5.1) applies inside any of these types. A base value is not accepted where a refinement is expected. The call is rejected with both types named. An empty refinement, one no value can satisfy, is a rejection.
 
 A refinement establishes that a value satisfies its condition. It does not establish where the value came from. Provenance is the boundary's claim (§8.5) and a machine state's (§9.2).
 
@@ -577,7 +577,7 @@ fn lockdown_request(doors, who, p) =
   else Err(FailureCode.Unauthorized, "not a door operator")
 ```
 
-`x is T` is legal when `x` and `T` have the same field names and corresponding field types have the same underlying type after removing refinements. The test checks every refinement `T` requires, including field refinements.
+For records, `x is T` is legal when `x` and `T` have the same field names and corresponding field types have the same underlying type after removing refinements. For a refinement of an integer type, `Text`, `Bool` or a sum, `x is T` is legal when `x` and `T` have the same underlying type after resolving aliases and removing refinements. The test does not convert the value. The test checks every refinement `T` requires, including field refinements.
 
 A refinement established by a test on a name holds until the name is rebound. The rebound value keeps its declared type's refinements and loses what the test established.
 
@@ -681,9 +681,9 @@ The budget bounds admission. It bounds consumption only as far as the host can s
 
 A `before` on an `allow` has two kinds of conjunct, and each is checked differently. An **authority check** is a conjunct that names a bound of the access.
 
-The runtime evaluates it before the call and refuses with `Err(FailureCode.Unauthorized, …)`, before the operation or any side effect; it reports enforced.
+The runtime evaluates it before the call and refuses with `Err(FailureCode.Unauthorized, …)`, before the operation or any side effect; it reports enforced. The runtime checks the budget (§8.2) only after every authority check has passed.
 
-It is rejected at check time only when the argument's value is known to the checker, a literal, a `const` name, or a value the checker can show to be one, and violates the bound. Every other conjunct is a **contract**: the caller proves it or the program is rejected (§6).
+It is rejected at check time only when the argument's value is known to the checker, a literal, a `const` name, or a value the checker can show to be one, and violates the bound. A known argument is checked under every grant whose entry point reaches that call, directly or through other functions. The call is rejected if the argument violates the bound under any of those grants. Every other conjunct is a **contract**: the caller proves it or the program is rejected (§6).
 
 An `after` on an `allow` is enforced at the boundary. The runtime checks every successful reply. A violation aborts the task and is recorded in the transcript (§10.4). A caller's proof may use the clause as a fact; tier propagation is defined in §6.
 
@@ -977,7 +977,7 @@ Every proven obligation is decided offline within bounded time. A correct progra
 
 `brass` answers a structured query: a verb, a named thing, and flags. Its response identifies the program state recorded in `lock` (§10.2). Natural-language questions are outside this specification.
 
-The answer is a pure function of the query, the current source tree, the checker build, and any checker configuration that can affect it. `lock` supplies the recorded facts. Bodies are read only when needed, such as for the body-references line below.
+The answer is a pure function of the query, the current source tree, the checker build, and any checker configuration that can affect it. For examples, this guarantee applies when evaluation finishes. Whether evaluation finishes may depend on the machine. Conforming tools that finish agree on whether the example passes. `lock` supplies the recorded facts. Bodies are read only when needed, such as for the body-references line below.
 
 A report shows facts and never advises. The checker rejects programs; it never transforms or reinterprets authored code. An error says what is wrong and what to change. A *repair* is an edit made in answer to a rejection.
 
@@ -1020,7 +1020,7 @@ The eight rule identifiers name the requirements defined in the cited sections.
 | **R2 Surface** (interface contents) | §4 |
 | **R3 One form** | §2, §3, §5.1, §6, §7.1, §7.4, §8.1, §15 |
 | **R4 Authority on the surface** | §8.1–§8.5 |
-| **R5 Bounded, and fail closed** | §3, §8.2, §10.1, §10.2, §11.3, §15 |
+| **R5 Bounded, and fail closed** | §3, §6.1, §8.2, §10.1, §10.2, §11.3, §15 |
 | **R6 Provenance, written by machines** | §10.2 |
 | **R7 Interfaces stable, bodies replaceable** | §4, §11.2 |
 | **R8 Reject, don't rewrite** | §12 |
@@ -1044,7 +1044,7 @@ Refused constructs do not return without an amendment here. This section is the 
 The following constructs are excluded:
 
 - Macros, reflection, overloading, user-defined syntax, stylistic alternatives, and hidden inference.
-- Subtyping and implicit conversions other than the refinement conversion (§7.1), `T` to `Maybe<T>` (§5.1), and declared record projection (§7.4).
+- Subtyping and implicit conversions other than the refinement conversions (§7.1), `T` to `Maybe<T>` (§5.1), and declared record projection (§7.4).
 - Dynamic loading and open-world name resolution.
 - Prose with language semantics, natural-language programming, and AI-specific control structures.
 - Destructors and autonomous or implicit repair.
@@ -1057,7 +1057,7 @@ Other exclusions are stated with their rules: collections and function values (�
 
 Exclusions of spelling and layout are stated with their rules: literal, name, and comma forms (§2), source characters (§2.4), block layout (§3), clause order (§6), empty braces (§2, §8.1, §8.5, §9.3), and `grants` layout (§8.5).
 
-Exclusions of naming and declaration are stated with their rules: built-in type names, recursive records, and float literals that round to infinity (§2), names already visible (§3), repeated declarations and bodies (§4), names inside an access (§8.1), `grants` lines (§8.5), and `limit` subjects (§10.1).
+Exclusions of naming and declaration are stated with their rules: built-in type names, repeated sum arms, recursive records, circular constants, and float literals that round to infinity (§2), names already visible (§3), repeated declarations and bodies (§4), names inside an access (§8.1), `grants` lines (§8.5), and `limit` subjects (§10.1).
 
 Deferred designs and their reconsideration conditions are in the private considerations file. Decisions and historical forms are recorded in the private change record.
 
