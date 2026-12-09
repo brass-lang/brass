@@ -24,7 +24,7 @@ body
 
 ## 2. Types and refinements
 
-Aliases, sums, and records: [spec §2](brass-core-spec.md#2-types-values-and-names). Refinements: [spec §7.1](brass-core-spec.md#71-the-form). Projection: [spec §7.4](brass-core-spec.md#74-a-projection-copies-a-declared-set-of-fields).
+Aliases, choice types, and records: [spec §2](brass-core-spec.md#2-types-values-and-names). Refinements: [spec §7.1](brass-core-spec.md#71-the-form). Projection: [spec §7.4](brass-core-spec.md#74-a-projection-copies-a-declared-set-of-fields).
 
 ```brass
 # support/types.brass — declaration excerpts

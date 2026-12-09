@@ -147,11 +147,11 @@ A text literal stays on one line. Its escapes are `\"`, `\\`, `\n`, `\r`, `\t` a
 
 `text.of` turns an `Int` into its decimal text. Using `std` needs `requires std = brass.std v0.2` in `system.brass`.
 
-## Records and sums
+## Records and choice types
 
 ```brass
 # park/enclosures.brass — excerpts
-type Species = Goat | Raptor | Rex                     # a sum: bare names, no payloads
+type Species = Goat | Raptor | Rex                     # a choice type: bare names, no payloads
 type Paddock = { id: PaddockId, species: Species, status: Enclosure }
 
 let p: Paddock = { id: 2, species: Species.Rex, status: Enclosure.Secured }
@@ -160,7 +160,8 @@ let q: Paddock = p with { species: Species.Raptor }   # a copy; p is unchanged
 
 - **`with` copies a record** and replaces only the fields named.
 - **Equality is structural.** Two records with equal fields are equal.
-- **Sums carry no data.** `Ok` and `Err` are the only cases that do.
+- **Choice types carry no data.** `Ok` and `Err` are the only cases that do.
+- **A choice type is similar to an enum in other languages.** Brass declares it with `type`.
 
 ## If and else
 

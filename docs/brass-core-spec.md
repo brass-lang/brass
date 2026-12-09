@@ -61,7 +61,7 @@ Rejected: `Array<Int, Text>` gives a type two arguments.
 
 A record is declared as `type Name = { field: Type, … }`. A record type holds at least one field. Fields are written and read by name. `type Name = T` names an existing type. The two types are interchangeable.
 
-A sum is declared as `type Name = A | B`. Its cases are bare names without payloads. A sum names each of its cases once. In a sum declaration, a case name declares a value of that sum. It does not refer to a type, even one with the same name. The built-in `Ok` and `Err` cases carry data (§5.1). `Map<K, V>`, unions of record types, and function values are not defined in v0.3.
+A choice type is declared as `type Name = A | B`. Its cases are bare names without payloads. A choice type names each of its cases once. In a choice type's declaration, a case name declares a value of that choice type. It does not refer to a type, even one with the same name. The built-in `Ok` and `Err` cases carry data (§5.1). `Map<K, V>`, unions of record types, and function values are not defined in v0.3.
 
 ```brass
 # support/types.brass — declaration excerpts
@@ -577,7 +577,7 @@ fn lockdown_request(doors, who, p) =
   else Err(FailureCode.Unauthorized, "not a door operator")
 ```
 
-For records, `x is T` is legal when `x` and `T` have the same field names and corresponding field types have the same underlying type after removing refinements. For a refinement of an integer type, `Text`, `Bool` or a sum, `x is T` is legal when `x` and `T` have the same underlying type after resolving aliases and removing refinements. The test does not convert the value. The test checks every refinement `T` requires, including field refinements.
+For records, `x is T` is legal when `x` and `T` have the same field names and corresponding field types have the same underlying type after removing refinements. For a refinement of an integer type, `Text`, `Bool` or a choice type, `x is T` is legal when `x` and `T` have the same underlying type after resolving aliases and removing refinements. The test does not convert the value. The test checks every refinement `T` requires, including field refinements.
 
 A refinement established by a test on a name holds until the name is rebound. The rebound value keeps its declared type's refinements and loses what the test established.
 
@@ -833,7 +833,7 @@ For equality, see §3.1.
 
 ### 9.5 A value that holds a state of one of several machines
 
-A field has one machine type, and a sum carries no data (§2), so no type means "a state of one of these machines". A record that must hold a state from several machines declares a shared vocabulary, a plain sum of state names, and one converter per machine into it. A field that held one machine's state holds the vocabulary; callers convert where they build the record. When readers must know which machine a value came from, the record carries a subject field, a sum naming the machines, beside a neutral id.
+A field has one machine type, and a choice type carries no data (§2), so no type means "a state of one of these machines". A record that must hold a state from several machines declares a shared vocabulary, a plain choice type of state names, and one converter per machine into it. A field that held one machine's state holds the vocabulary; callers convert where they build the record. When readers must know which machine a value came from, the record carries a subject field, a choice type naming the machines, beside a neutral id.
 
 ```brass
 # park/log.brass — declaration excerpt
@@ -1051,13 +1051,13 @@ The following constructs are excluded:
 - An effect system, runtime compensation, and tolerance mechanisms for failed obligations.
 - Visibility modifiers or an export list (§4).
 - A separate marker on access parameters (§8.1).
-- Optional fields or sum payloads as an alternative to state-dependent fields (§9.4).
+- Optional fields or payloads on the cases of a choice type as an alternative to state-dependent fields (§9.4).
 
 Other exclusions are stated with their rules: collections and function values (§2), loops and early return (§3), identity and finalizers (§3.1), access storage (§8.1), and machine composition (§9.1).
 
 Exclusions of spelling and layout are stated with their rules: literal, name, and comma forms (§2), source characters (§2.4), block layout (§3), clause order (§6), empty braces (§2, §8.1, §8.5, §9.3), and `grants` layout (§8.5).
 
-Exclusions of naming and declaration are stated with their rules: built-in type names, repeated cases of a sum, recursive records, circular constants, and float literals that round to infinity (§2), names already visible (§3), repeated declarations and bodies (§4), names inside an access (§8.1), `grants` lines (§8.5), and `limit` subjects (§10.1).
+Exclusions of naming and declaration are stated with their rules: built-in type names, repeated cases of a choice type, recursive records, circular constants, and float literals that round to infinity (§2), names already visible (§3), repeated declarations and bodies (§4), names inside an access (§8.1), `grants` lines (§8.5), and `limit` subjects (§10.1).
 
 Deferred designs and their reconsideration conditions are in the private considerations file. Decisions and historical forms are recorded in the private change record.
 
