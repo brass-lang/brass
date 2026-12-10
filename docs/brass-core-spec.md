@@ -714,7 +714,7 @@ An access argument has the parameter's type or a refinement of it; its bounds tr
 
 A task is one call of an entry point by the host, from its start until it returns or aborts. A grant names a module-qualified function and fills its access parameters by name: `<param> = <Type> { bounds }`, the braces omitted when the access declares no bounds. A binding's braces hold at least one bound.
 
-The bindings of a `grants` line are separated by commas and written on one line. A line break is allowed only inside a binding's braces. Order carries no meaning. Type names on the right resolve in that function's module, through its own imports.
+The bindings of a `grants` line are separated by commas and written on one line. A line break is allowed only inside a binding's braces. Order carries no meaning. Type names on the right resolve in that function's module, through its own imports. The type a binding names is the parameter's type or a refinement of it. The grant's values satisfy the type it names.
 
 A grant naming a parameter the function does not declare, an access parameter left without a grant, or a grant whose values do not fit the parameter's type (§8.4) is a rejection.
 
@@ -781,7 +781,9 @@ New machine values start in an allowed initial state. A non-initial value comes 
 - A granted `allow` whose declared result carries the machine type, at that access's tier.
 - An entry point's parameter, checked against its type at the boundary and assumed beyond that (§8.5).
 
-Inventing a non-initial state in a literal is rejected. Placing a legitimately obtained one in a record is permitted. Record construction does not itself authorize a non-initial state. A legitimately obtained state can be placed beside changed data. The machine checks the state graph, not the history of one entity.
+Inventing a non-initial state in a literal is rejected. An `example` is the one exception: its arguments and its expected value may hold a non-initial state (§6.1). Placing a legitimately obtained one in a record is permitted. Record construction does not itself authorize a non-initial state. A legitimately obtained state can be placed beside changed data. The machine checks the state graph, not the history of one entity.
+
+In a body or a condition, writing a non-initial state by its qualified name as either operand of `==` or `!=` is rejected. An `in` test names the states it checks, as in `f.status in {FeedingStatus.Delivered}` (§7.3).
 
 ### 9.3 `with`
 
@@ -792,7 +794,7 @@ Inventing a non-initial state in a literal is rejected. Placing a legitimately o
 fn deliver(f, by) = f with { status enters FeedingStatus.Delivered, delivered_by: by.badge }
 ```
 
-A machine-field transition uses `<field> enters <State>` (§9.2). This names the record's own field, never a local, and writes the transitioned value back under that name. Writing the transition as an ordinary `<field>: <value>` entry is rejected.
+A machine-field transition uses `<field> enters <State>` (§9.2). This names the record's own field, never a local, and writes the transitioned value back under that name. In a `with`, the only entry that may name a machine field is `<field> enters <State>`: an ordinary `<field>: <value>` entry for it is rejected.
 
 Rejected edit: replace `status enters FeedingStatus.Delivered` with `status: FeedingStatus.Delivered`.
 
