@@ -144,7 +144,7 @@ Integer division and remainder require a nonzero divisor. The checker must prove
 
 A range refinement is always permitted on an integer type and never required. Arithmetic on refined integers has the base type. If `n` has type `Int where it in 1 to 100`, `n - 1` is an `Int`.
 
-A range is checked when a value enters a ranged type through a `let`, argument, field, or result. The range must be proved there or the program is rejected. A comparison such as `m == n - 1` is not such a location.
+A range is checked when a value enters a ranged type through a `let`, argument, field, or result. The range must be proved there or the program is rejected. A comparison such as `m == n - 1` is not such a location. When an integer range is required, the checker may use comparisons known to hold at that point to prove its bounds.
 
 Integer overflow never wraps. Arithmetic on an integer type without a range aborts if it overflows that type's width. The report (§12) marks every such operation. Every intermediate is computed at 64 bits and checked against the type it flows into.
 
