@@ -280,6 +280,8 @@ Rejected: `if a then if b then 1 else 2 else 3`. Write `if a then (if b then 1 e
 
 A parameter, a `let` or a loop variable may not take a name already visible where it stands: a parameter, a binding in scope, an import alias, or a function or constant of the module. The same name may be bound in two functions, or in two blocks neither of which encloses the other.
 
+A parameter of a function may not be named `result`.
+
 `name = expr` rebinds a local `let` to a value of the same type. Parameters, loop variables, and interface names cannot be rebound. A rebinding inside a `for` block survives the loop, as any rebinding does. Only the loop variable is gone after it. If an `if` branch does not rebind a name, it keeps its old value on that branch.
 
 **Loops.** `for x in <array>` and `for i in lo to hi` are the bounded iteration forms.
@@ -1059,7 +1061,7 @@ Other exclusions are stated with their rules: collections and function values (�
 
 Exclusions of spelling and layout are stated with their rules: literal, name, and comma forms (§2), source characters (§2.4), block layout (§3), clause order (§6), empty braces (§2, §8.1, §8.5, §9.3), and `grants` layout (§8.5).
 
-Exclusions of naming and declaration are stated with their rules: built-in type names, repeated cases of a choice type, recursive records, circular constants, and float literals that round to infinity (§2), names already visible (§3), repeated declarations and bodies (§4), names inside an access (§8.1), `grants` lines (§8.5), and `limit` subjects (§10.1).
+Exclusions of naming and declaration are stated with their rules: built-in type names, repeated cases of a choice type, recursive records, circular constants, and float literals that round to infinity (§2), names already visible and a parameter named `result` (§3), repeated declarations and bodies (§4), names inside an access (§8.1), `grants` lines (§8.5), and `limit` subjects (§10.1).
 
 Deferred designs and their reconsideration conditions are in the private considerations file. Decisions and historical forms are recorded in the private change record.
 
