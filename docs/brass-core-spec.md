@@ -211,6 +211,8 @@ The following language and body keywords are reserved in every file.
 
 `Ok`, `Err`, `Done`, `None`, `result`, and `length` are built-ins, not keywords. `?`, `@@`, `->`, `=`, and `#` are tokens. For `none` and `drop oldest`, see §10.1.
 
+A type may not be named `Ok` or `Err`.
+
 ### 2.4 Source files
 
 A source file is valid UTF-8. A line ends with a line feed, or with a carriage return followed by a line feed. A carriage return anywhere else is rejected. One byte-order mark at the very start of the file is skipped. Anywhere else it is rejected. No other raw control character (`U+0000` to `U+001F`, `U+007F` to `U+009F`) appears anywhere in the file, tabs and comments included. A line feed after the last line is optional.
@@ -1061,7 +1063,7 @@ Other exclusions are stated with their rules: collections and function values (�
 
 Exclusions of spelling and layout are stated with their rules: literal, name, and comma forms (§2), source characters (§2.4), block layout (§3), clause order (§6), empty braces (§2, §8.1, §8.5, §9.3), and `grants` layout (§8.5).
 
-Exclusions of naming and declaration are stated with their rules: built-in type names, repeated cases of a choice type, recursive records, circular constants, and float literals that round to infinity (§2), names already visible and a parameter named `result` (§3), repeated declarations and bodies (§4), names inside an access (§8.1), `grants` lines (§8.5), and `limit` subjects (§10.1).
+Exclusions of naming and declaration are stated with their rules: built-in type names, a type named `Ok` or `Err`, repeated cases of a choice type, recursive records, circular constants, and float literals that round to infinity (§2), names already visible and a parameter named `result` (§3), repeated declarations and bodies (§4), names inside an access (§8.1), `grants` lines (§8.5), and `limit` subjects (§10.1).
 
 Deferred designs and their reconsideration conditions are in the private considerations file. Decisions and historical forms are recorded in the private change record.
 
