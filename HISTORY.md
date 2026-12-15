@@ -187,26 +187,37 @@ The rules are in the spec. The parser is not written yet.
 - When a save fails because the record changed underneath it, is that a failure or a normal answer?
 - Will models stumble on strict rules more often than the rules prevent a misreading?
 
-## Week 14 — The compiler takes shape
+## Week 14 — Compiling to WebAssembly
 
-With the parser written and "add two numbers" running, the week went to the next three milestones. Each ended in something that runs.
+Completed the first Brass-to-WebAssembly compiler. It can write, compile and run a program that adds two numbers: the host called `add(2, 3)` and got `Ok(5)`. The compiler generates Rust, which builds to a WebAssembly component that a host runs.
 
-- **A first subset, start to finish.** Source goes in, a WebAssembly component comes out, and a small host runs it. The host is the program that loads a Brass program, hands it what it was granted and holds it to its limits.
-- **One access.** An access is how a Brass program reaches the outside world, such as a cash drawer. The host checks every call against what the program was granted, refuses the rest and records each one.
-- **The boundary and `lock`.** An entry point checks its input before any code runs. Every build writes a file naming the exact sources and tools, and the host refuses a program that does not match it.
+Built input checking. A function the host calls first checks its inputs against its declared types and `before` conditions. Text passed to `add` gets `InvalidInput`.
 
-Building kept finding places where the spec said nothing. The first checker needed thirteen rules the spec did not state, and accesses needed a few more, such as whether two things inside one access may share a name. Each was decided first and written into the spec second. The compiler did not settle any of them.
+Built the first `access`, the only way a program reaches the outside world. A simulated cash drawer was granted payouts of up to 500. The host refused a request for 501 and recorded it.
 
-One rule came out of this: a limit of the compiler is never a rule of the language. Every rejection says which it is. Either the spec forbids the program, or the compiler does not build that form yet.
+Added `program.lock`. Each build records its sources and tools, and the host refuses a program that no longer matches.
 
-The plan grew. The fifth milestone was too large and became four, so there are eight in all. The first of the four, more kinds of values and checked examples, was built on the last day.
-
-Set one condition for later: before the compiler is published, an outside reviewer audits it.
+Decided two things. A gap in the spec is settled by the author and written into the spec, never by the compiler. An outside audit comes before the compiler is published.
 
 **Questions at the time**
 
-- How many more gaps in the spec will the remaining milestones find?
-- Can the checker prove a promise quickly enough to run after every edit?
+- Can the checker prove a function's promises quickly enough to run after every edit?
+
+## Week 15 — What the checker can prove
+
+Added checked examples. A function can carry a test like `example double(4) == 8`, and a wrong answer rejects the program.
+
+Built contracts and proof. The checker proves that every caller meets a function's `before` conditions and that every return meets its `after` conditions. Both are checked again at run time.
+
+Labelled each promise by what supports it. In the [feeding example](examples/feeding/), the checker proves the record carries the keeper's badge number, and the host checks that the registry returned the right paddock. The first is *proven*, the second *enforced*.
+
+The compiler now runs real programs. It runs all three public examples and passes about 600 tests. On December 13 it ran three of four new systems, written by fresh model sessions from only a brief, the spec and the grammar: a link shortener, a meter-reading pipeline and hospital medication orders. The fourth, a payment workflow, needed one form the compiler did not yet build.
+
+Decided to add a ninth milestone: make the compiler readable enough for a person to verify.
+
+**Questions at the time**
+
+- Which gaps were in the language and which were in the compiler?
 
 ## Up next
 
