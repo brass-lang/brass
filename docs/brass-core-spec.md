@@ -94,6 +94,14 @@ Cases are qualified by their type: `CaseStatus.Open`, `FailureCode.NotFound`. Bu
 
 Every literal takes its type from its position: a typed `let`, an argument, a return, a field, or the other operand of an operator. A literal in no typed position is a rejection.
 
+A record value is written `{ field: value, … }`, with every field named. It takes its type from its position, as any literal does. A type's name is not written before the braces.
+
+```brass
+# sim/step.brass — body excerpt
+fn make_event(now, kind, car, person, floor) =
+  { seq: 0, tick: now, kind: kind, car: car, person: person, floor: floor }
+```
+
 In expression position, `{}` is a set literal with no elements. Its element type comes from its position, as for any literal. With no typed position it is rejected, as in `{} in {}`. It is never a record: where a record is required it is a type mismatch.
 
 An integer literal is `0`, or a digit from 1 to 9 followed by zero or more digits. A float literal is an integer literal, a point, and one or more digits. There are no leading zeros, digit separators, exponents, other bases or suffixes. `0` is the one spelling of zero, so `00`, `0.0` and `0.00` are rejected. `1.50` is accepted. `0` is legal in a `Float` position. A literal with a point, such as `1.5`, is rejected in an integer position. A float literal is rounded to the nearest binary64 value, ties to even. A literal whose rounding gives infinity is rejected.
@@ -123,7 +131,9 @@ An unknown, empty or malformed escape is rejected. `\u{…}` rejects the surroga
 
 Rejected: `"\q"`, `"\u{}"`, `"\u{D800}"` and `"\u{110000}"`.
 
-`a ^ b` writes a large integer using exponentiation. Both operands must be constants evaluated at check time, and the exponent must be zero or positive. `a ^ 0` is `1`. This is not a runtime operation. For declared record projections, see §7.4.
+An integer constant may be computed from integer literals and other integer constants using `+`, `-`, `*` and `^`. The checker computes its value when it checks the program. Each intermediate result must fit `Int`. The final value must fit the declared type.
+
+`a ^ b` raises `a` to the power `b`. The exponent must be zero or positive. `a ^ 0` is `1`. The `^` operator is permitted only in a `const` declaration. For declared record projections, see §7.4.
 
 `const name: Type = value` declares a checker-known value inline. The value of a constant may not refer to that constant, directly or through other constants. A table uses a record or array literal. Constants are part of the module recorded by `lock` (§10.2). A `const` name may appear wherever a literal of its type may, including contracts and refinements. The bound of a `limit` is the exception (§10.1).
 
@@ -138,13 +148,15 @@ Rejected: loading a constant from a file is not a defined form.
 
 `+ - * /` apply to two integers or two floats of one type, never mixed. `-x` negates an integer or float. A negative literal is written `-100`. In a `Float` position, `-0` applies floating-point negation to zero and produces negative zero. Negating an integer's minimum value overflows and aborts like any other overflow. `%` and `^` are integer only.
 
-`++` joins two `Text` values or two arrays of one element type and nothing else. `+` never joins.
+`++` joins two `Text` values or two arrays of one element type and nothing else. `+` never joins. The `length` of an array or a `Text` is a nonnegative `Int`. The length of `a ++ b` is the sum of the lengths of `a` and `b`.
 
 Integer division and remainder require a nonzero divisor. The checker must prove this from its type or a guard on the path. Otherwise it rejects the program and names the divisor. `/` truncates toward zero. `%` takes the sign of the dividend.
 
 A range refinement is always permitted on an integer type and never required. Arithmetic on refined integers has the base type. If `n` has type `Int where it in 1 to 100`, `n - 1` is an `Int`.
 
 A range is checked when a value enters a ranged type through a `let`, argument, field, or result. The range must be proved there or the program is rejected. A comparison such as `m == n - 1` is not such a location. When an integer range is required, the checker may use comparisons known to hold at that point to prove its bounds.
+
+A proof that an array's length lies in a required range satisfies that part of its refinement.
 
 Integer overflow never wraps. Arithmetic on an integer type without a range aborts if it overflows that type's width. The report (§12) marks every such operation. Every intermediate is computed at 64 bits and checked against the type it flows into.
 
@@ -804,7 +816,7 @@ Rejected edit: replace `status enters FeedingStatus.Delivered` with `status: Fee
 
 A `with` that does not name the machine field leaves the state as it is; staying in a state needs no edge. A repeated field, an unknown field, or an empty `with { }` is rejected.
 
-A `with` keeps every refinement whose condition names none of the fields it changes; `enters` changes the machine field. Updating a field named by a refinement's condition yields the base type. The checker can establish the refinement again from the new value.
+A `with` keeps every refinement whose condition names none of the fields it changes; `enters` changes the machine field. Updating a field named by a refinement's condition yields the base type. A value of the base type gets the refinement again by `x is T` (§7.2).
 
 ### 9.4 `when`: conditional fields
 
@@ -974,6 +986,8 @@ A proof across modules uses the imported declaration and its contracts: the sema
 - A helper call proved through its contract.
 - Invalid `allow` arguments rejected before any effect.
 - The filter shape (§3).
+- An append of an array literal where a guard on the current length proves that the result fits the required length range, including inside a loop.
+- A join of two arrays whose declared length ranges add to a range within the required length range.
 
 `design/brass-checker-design.md` carries the full table. Changes to the required cases are recorded with their reasons.
 

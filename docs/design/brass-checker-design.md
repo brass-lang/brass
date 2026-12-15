@@ -22,7 +22,7 @@ A conforming checker produces the specified acceptance or rejection for each of 
 |---|---|
 | A bounded sum: a `for` over a range or a bounded array, accumulating into a refined integer whose range the bound implies | proven |
 | Counting, a running maximum or minimum, set-membership accumulation over a bounded range or array | proven |
-| The filter shape: a loop over a bounded array that starts from an empty array and appends at most one element per source element, skipping allowed; the result's `length` is at most the source's | proven; nothing else about appends |
+| The filter shape: a loop over a bounded array that starts from an empty array and appends at most one element per source element, skipping allowed; the result's `length` is at most the source's | proven by the filter rule (§3) |
 | A branch excluding a zero divisor, `if d == 0 then … else a / d`, or a divisor whose type excludes zero | accepted; an unguarded variable divisor is rejected naming it |
 | A helper call proved through the helper's contract | proven |
 | An `allow` argument that is a literal, a `const` name, or a value the checker can show, violating a bound of the grant | rejected at check time; any other argument is the runtime's |
