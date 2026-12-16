@@ -586,7 +586,10 @@ class World:
                 cur = mm.group(1).split(".")[-1]      # v0.2 grants are module-qualified; keyed by function name
                 self.grants[cur] = mm.group(2).strip()
             elif cur is not None and l.strip() and not l.strip().startswith(("limit", "system")):
-                self.grants[cur] += " " + l.strip()
+                # Each binding is on its own line beneath the `grants` line (spec §8.5).
+                had = self.grants[cur]
+                joint = "" if not had else ", " if had.count("{") == had.count("}") else " "
+                self.grants[cur] = had + joint + l.strip()
             else:
                 cur = None
 

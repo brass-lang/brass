@@ -78,7 +78,8 @@ The functions describe what they need. The system file supplies the console to `
 # system.brass
 system fizzbuzz
   requires std = brass.std v0.2
-  grants   fizzbuzz.main: out = console.Console
+  grants   fizzbuzz.main:
+    out = console.Console
   limit    cpu_ms 1000
   limit    memory_bytes 16777216
   limit    transcript_bytes 1048576, drop oldest
@@ -197,7 +198,8 @@ The system file supplies the `Banking` access. Its limits bound execution, but t
 ```brass
 # system.brass
 system bank
-  grants bank.main.move: banking = Banking
+  grants bank.main.move:
+    banking = Banking
   limit  cpu_ms 2000
   limit  memory_bytes 67108864
   limit  transcript_bytes 16777216, drop oldest

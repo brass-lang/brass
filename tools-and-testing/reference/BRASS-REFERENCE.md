@@ -424,7 +424,9 @@ access Store
 ```brass
 # system.brass
 system shipping
-  grants ship.desk.dispatch: carrier = Carrier { regions: {ids.Region.Home, ids.Region.Abroad}, budget_calls: 20 }, store = Store
+  grants ship.desk.dispatch:
+    carrier = Carrier { regions: {ids.Region.Home, ids.Region.Abroad}, budget_calls: 20 }
+    store = Store
   grants ship.shipments.grams_over: none
   limit  cpu_ms 5000
   limit  memory_bytes 268435456

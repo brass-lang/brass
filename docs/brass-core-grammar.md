@@ -241,14 +241,15 @@ Dependencies and limits: [spec §10.1](brass-core-spec.md#101-system). Grants: [
 # system.brass — excerpt
 system park
   requires std = brass.std v0.2
-  grants   park.control.deliver_feeding: registry = Registry { paddocks: {1, 2, 3, 4, 5} }
+  grants   park.control.deliver_feeding:
+    registry = Registry { paddocks: {1, 2, 3, 4, 5} }
   limit    cpu_ms 5000
   limit    memory_bytes 268435456
   limit    transcript_bytes 2000000000, drop oldest
   limit    impact_modules 12
 ```
 
-An entry point with no access uses `grants <module.fn>: none`; see spec §8.5. Several bindings are separated by commas on one line: spec §8.5.
+An entry point with no access uses `grants <module.fn>: none`; see spec §8.5. Each binding is on its own line beneath the `grants` line, with no comma between two: spec §8.5.
 
 ## 11. `lock`
 

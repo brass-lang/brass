@@ -350,7 +350,8 @@ fn lockdown_as(doors: Doors, operator: enclosures.DoorOperator, paddock: enclosu
 
 ```brass
 # system.brass — grant excerpt
-grants park.doors.lockdown_request: doors = Doors { paddocks: {1, 2, 3}, deadline_ms: 30000 }
+grants park.doors.lockdown_request:
+  doors = Doors { paddocks: {1, 2, 3}, deadline_ms: 30000 }
 ```
 
 - **A function reaches outside only through an access parameter.** No parameter, no effect. No global connections.
@@ -368,7 +369,8 @@ grants park.doors.lockdown_request: doors = Doors { paddocks: {1, 2, 3}, deadlin
 # system.brass
 system park
   requires std = brass.std v0.2
-  grants   park.doors.lockdown_request: doors = Doors { paddocks: {1, 2, 3}, deadline_ms: 30000 }
+  grants   park.doors.lockdown_request:
+    doors = Doors { paddocks: {1, 2, 3}, deadline_ms: 30000 }
   limit    cpu_ms 5000
   limit    memory_bytes 268435456
   limit    transcript_bytes 67108864, drop oldest
@@ -378,7 +380,7 @@ system park
 | Line | Meaning |
 |---|---|
 | `requires` | an exact release of an outside dependency |
-| `grants` | an entry point and the access it gets; `: none` if it needs none; several accesses are separated by commas on one line |
+| `grants` | an entry point and the access it gets; `: none` if it needs none; otherwise each access is on its own line beneath, with no commas |
 | `limit cpu_ms`, `memory_bytes`, `transcript_bytes` | required; the first two abort the task when exceeded |
 | `limit impact_modules` | optional review notice when a change reaches too many modules |
 

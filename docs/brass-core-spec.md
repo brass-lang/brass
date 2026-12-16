@@ -674,7 +674,7 @@ An access's fields are its bounds: argument bounds or reserved bounds.
 
 An argument bound that no `before` names imposes no checked condition. It reports assumed.
 
-**A reserved bound** is enforced by the runtime over the call itself. There are two: `budget_<unit>` and `deadline_ms`. Each is an `Int` field on the access, supplied by the grant.
+**A reserved bound** is enforced by the runtime over the call itself. There are two: `budget_<unit>` and `deadline_ms`. Each is a field of type `Int` or a refinement of `Int`. The grant supplies one value that satisfies the field's type.
 
 `deadline_ms` bounds one call in milliseconds. When the deadline passes:
 
@@ -730,7 +730,7 @@ An access argument has the parameter's type or a refinement of it; its bounds tr
 
 A task is one call of an entry point by the host, from its start until it returns or aborts. A grant names a module-qualified function and fills its access parameters by name: `<param> = <Type> { bounds }`, the braces omitted when the access declares no bounds. A binding's braces hold at least one bound.
 
-The bindings of a `grants` line are separated by commas and written on one line. A line break is allowed only inside a binding's braces. Order carries no meaning. Type names on the right resolve in that function's module, through its own imports. The type a binding names is the parameter's type or a refinement of it. The grant's values satisfy the type it names.
+Each binding starts on its own line, indented two spaces beneath the `grants` line. One binding is written the same way as several. Bindings are not separated by commas. A binding may continue across lines inside its braces. Order carries no meaning. Type names on the right resolve in that function's module, through its own imports. The type a binding names is the parameter's type or a refinement of it. The grant's values satisfy the type it names.
 
 A grant naming a parameter the function does not declare, an access parameter left without a grant, or a grant whose values do not fit the parameter's type (§8.4) is a rejection.
 
@@ -741,10 +741,12 @@ A grant carries bounds and identifiers, never secrets. The host maps identifiers
 ```brass
 # system.brass — grant excerpt
 system support
-  grants support.refund.issue: pay = StripePay { processor: payments.Processor.Stripe, per_txn_max: 50000 }
+  grants support.refund.issue:
+    pay = StripePay { processor: payments.Processor.Stripe, per_txn_max: 50000 }
 ```
 
-Rejected: a line break after the comma between two bindings.
+Rejected: a binding written on the `grants` line, as in `grants support.refund.issue: pay = StripePay { … }`.
+Rejected: a comma after a binding.
 Rejected: `clock = time.Clock {}`. Write `clock = time.Clock`.
 
 A function is reachable from outside the program exactly when `system` has a `grants` line for it. A function that holds no access is exposed with `grants <module.fn>: none`. The host starts an entry point by its module-qualified name; there is no bare `main`.
@@ -877,16 +879,17 @@ A converter's direct `example` for each state is checked like any example (§6.1
 # system.brass — excerpt
 system park
   requires std = brass.std v0.2
-  grants   park.control.deliver_feeding: registry = Registry { paddocks: {1, 2, 3, 4, 5} }
+  grants   park.control.deliver_feeding:
+    registry = Registry { paddocks: {1, 2, 3, 4, 5} }
   limit    cpu_ms 5000
   limit    memory_bytes 268435456
   limit    transcript_bytes 2000000000, drop oldest
   limit    impact_modules 12
 ```
 
-`requires <name> = <provider> <release>` selects one exact published release for a dependency outside the source tree, including the standard library. In a `requires` line, a release identifier is `v` followed by one or more decimal components separated by dots, with no whitespace. Each component is `0`, or an ASCII digit from `1` to `9` followed by zero or more ASCII digits. Grants and the layout of a `grants` line are defined in §8.5.
+`requires <name> = <provider> <release>` selects one exact published release for a dependency outside the source tree, including the standard library. In a `requires` line, a release identifier is `v` followed by one or more decimal components separated by dots, with no whitespace. Each component is `0`, or an ASCII digit from `1` to `9` followed by zero or more ASCII digits. The last component is not `0`, so each release has one spelling: `v0.2` and `v0.0.0.1` are releases, and `v0.2.0` and `v0` are not. Grants and the layout of a `grants` line are defined in §8.5.
 
-Rejected: `v0.02`, `v1.`, `v1.2-beta`, and `1.2` written as a release.
+Rejected: `v0.02`, `v1.`, `v1.2-beta`, `v0.2.0`, `v1.0`, `v0`, and `1.2` written as a release.
 
 `limit <subject> <bound>` sets a bound and binds nothing. On a `limit` line, the bound is an integer literal. Every subject names its unit. `cpu_ms`, `memory_bytes`, and `transcript_bytes` are required. Omitting any is a rejection. A `limit` line names one of the subjects in the table below. Each limit subject appears at most once.
 
@@ -941,14 +944,14 @@ A `before`, an `after`, and a `where` (§7) use the same set of expressions, cal
 
 - Integer addition and subtraction.
 - Multiplication by a constant.
-- Multiplication of two variables when the checker can bound their product from their types.
+- Multiplication of variables when the checker can bound each product from their types.
 - Division and remainder by a nonzero constant.
 - Equality, ordering (`<`, `<=`, `>`, `>=`), set membership, and range membership, including `== None` and `!= None` on a `Maybe`.
 - Conditions joined with `and` and `or`, and negated with `not`.
 
 Expressions may name parameters, `result`, their fields by dotted path, the bounds of an access parameter, `const` names, and `length` as a path (`xs.length`; in a `where`, `it.length`). In a `where`, `it` is the value and `it.field` its fields, at any depth (§7.1); a conditional field is read only as §9.4 allows. Quantifiers, calls, and floats are not allowed. `any` and `all` (§3) are body forms only.
 
-Every intermediate must be shown to fit `Int`, or the clause is not proven. Grouping follows §2.2. What the left operand of `and` establishes holds while checking its right operand.
+Every intermediate must be shown to fit `Int`, or the clause is not proven. Grouping follows §2.2. What the left operand of `and` establishes holds while checking its right operand. What the `else` of the left operand of `or` would establish holds while checking its right operand.
 
 ```brass
 # support/refund.brass — contract excerpt
@@ -988,6 +991,8 @@ A proof across modules uses the imported declaration and its contracts: the sema
 - The filter shape (§3).
 - An append of an array literal where a guard on the current length proves that the result fits the required length range, including inside a loop.
 - A join of two arrays whose declared length ranges add to a range within the required length range.
+- A condition already established for the same values, including a comparison of lengths, set membership and a whole condition joined by `or`.
+- An integer range established by a parameter's declared type or a `before`, including a range on a field, and an equality between a computed result and the same arithmetic expression.
 
 `design/brass-checker-design.md` carries the full table. Changes to the required cases are recorded with their reasons.
 

@@ -277,7 +277,7 @@ body
         ("src/park/desk.brass", "    helper\n", "    return helper\n", "`return` is not a Brass form"),
         ("src/park/desk.brass", "  fn helper() -> Int\n", "  data t: Int from \"t.json\"\n  fn helper() -> Int\n", "`from` is not a Brass form"),
         ("src/park/desk.brass", "    let load: Int = n + 1", "    let load: Int = store.load(n)?", "`?` in fn note, which returns Int, not Outcome<…>"),
-        ("src/system.brass", "grants park.desk.open: store = Store", "grants park.desk.open: none", "access parameter store is not granted"),
+        ("src/system.brass", "grants park.desk.open:\n    store = Store", "grants park.desk.open: none", "access parameter store is not granted"),
         ("src/system.brass", "grants park.desk.open:", "grants park.desk.opened:", "grants park.desk.opened: no such function"),
     ]
     for f, old_, new_, want in faults:
@@ -324,7 +324,7 @@ body
   fn helper(s, v) = s.save(v)
 """)
     (root3 / "src/park/q.brass").write_text((root3 / "src/park/q.brass").read_text().replace("import park.staff as staff\n", "import park.ids as ids\n"))
-    sysf = root3 / "src/system.brass"; sysf.write_text(sysf.read_text().replace("  grants park.desk.open: store = Store\n", "  grants park.desk.open: store = Store\n  grants park.q.go: store = Store\n"))
+    sysf = root3 / "src/system.brass"; sysf.write_text(sysf.read_text().replace("  grants park.desk.open:\n    store = Store\n", "  grants park.desk.open:\n    store = Store\n  grants park.q.go:\n    store = Store\n"))
     out_q = check(root3); n[0] += 1
     for want in ("no rejections", 'refuse   Conflict       "small"   when not n > 5', 'refuse   InvalidInput   "not positive"   when not v > 0',
                  "via      q.helper", "s.save(v)   its result is the branch's value"):
@@ -362,7 +362,7 @@ body
     last
 """)
     sysf = root3 / "src/system.brass"
-    sysf.write_text(sysf.read_text() + "".join(f"  grants park.g.{f}: store = Store\n" for f in "abcd"))
+    sysf.write_text(sysf.read_text() + "".join(f"  grants park.g.{f}:\n    store = Store\n" for f in "abcd"))
     out_g = check(root3); n[0] += 1
     def section(name):
         part = out_g.split(f"g.{name} ", 1)[1] if f"g.{name} " in out_g else ""
@@ -416,7 +416,7 @@ body
         Ok(v)
 """
     (root3 / "src/park/s.brass").write_text(prog)
-    sysf = root3 / "src/system.brass"; sysf.write_text(sysf.read_text() + "  grants park.s.go: store = Store\n")
+    sysf = root3 / "src/system.brass"; sysf.write_text(sysf.read_text() + "  grants park.s.go:\n    store = Store\n")
     scen = root3 / "scenarios"; scen.mkdir()
     import json
     (scen / "retry.json").write_text(json.dumps({"entry": "s.go", "args": {"id": '"b"', "ok": "true"},
