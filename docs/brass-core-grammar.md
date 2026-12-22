@@ -71,7 +71,7 @@ fn fizz(i: Int where it in 1 to 100) -> Text
   example fizz(7) == "7"
 ```
 
-Continuation inside an open delimiter, in declarations and bodies: spec §2. Clause order, `before` then `after` then `example`: spec §6. The body form is `fn name(params) = …`; its parameters have names only.
+Continuation inside an open delimiter, in declarations and bodies: spec §2. Clause order, `before` then `after` then `example`: spec §6. The body form is `fn name(params) = …`; its parameters have names only. The standard library declares some functions with `builtin fn`, and the compiler supplies their implementation: spec §4.
 
 ## 4. Failure and absence
 

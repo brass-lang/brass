@@ -147,6 +147,16 @@ A text literal stays on one line. Its escapes are `\"`, `\\`, `\n`, `\r`, `\t` a
 
 `text.of` turns an `Int` into its decimal text. Using `std` needs `requires std = brass.std v0.2` in `system.brass`.
 
+## Reading an array
+
+```brass
+# park/signs.brass — body excerpt; needs `import std.array as array`
+fn first_name(names) =
+  if names.length > 0 then array.at(names, 0) else ""
+```
+
+`array.at` returns the item at a given position, starting at 0. The caller proves that the position exists.
+
 ## Records and choice types
 
 ```brass

@@ -50,7 +50,7 @@ Refinements are defined in §7. Failure and absence types are defined in §5.1.
 | `Bool` | A Boolean value. Its literals are `true` and `false`. |
 | `Text` | A sequence of Unicode scalar values. `length` counts them. Nothing normalizes a `Text`, and equality compares the stored sequence. |
 | `Bytes` | a byte sequence; a size is an `Int` named for its unit |
-| `Array<T>` | one ordered collection; `[]` and `[a, b]` are its literals; `length` is a field-like path |
+| `Array<T>` | An ordered collection of items of type `T`. Its literals include `[]` and `[a, b]`. `length` gives the number of items. The `at` function in `std.array` reads an item by position (§8.1). |
 | `Set<T>` | A set used for bounds and membership. Its literals are `{}` and `{a, b}`. Sets are not iterable. |
 | `Outcome<T>`, `Done` | §5.1 |
 | `Maybe<T>` | §5.1 |
@@ -221,6 +221,8 @@ The following language and body keywords are reserved in every file.
 
 `system`, `requires`, `grants`, and `limit` are reserved only in a `system` file. They are ordinary names in a module.
 
+`builtin` and `element` have special meanings in the declaration and body of a `builtin fn` (§4). Elsewhere they are ordinary names.
+
 `Ok`, `Err`, `Done`, `None`, `result`, and `length` are built-ins, not keywords. `?`, `@@`, `->`, `=`, and `#` are tokens. For `none` and `drop oldest`, see §10.1.
 
 A type may not be named `Ok` or `Err`.
@@ -378,6 +380,31 @@ Each module-level type, constant, access, machine or function name is declared o
 
 Each function declared in `interface` or `private` has exactly one body, in the same module. An `allow` has no body (§8.1).
 
+**Functions the compiler supplies.** The standard library is written in Brass. For some functions, the compiler supplies the implementation. The Brass declaration describes what the function takes, what it returns and what the caller must establish.
+
+Only the bundled standard library may declare these functions. The declaration begins with `builtin fn` and the body is the single word `builtin`.
+
+```brass
+# std/array.brass — declaration and body
+module std.array
+
+interface
+  builtin fn at(xs: Array<Item>, i: Int) -> Item
+    element Item
+    before i >= 0 and i < xs.length
+    example at(["a", "b", "c"], 1) == "b"
+body
+  fn at(xs, i) = builtin
+```
+
+The line `element Item` gives a name to the type of item the array holds. That type comes from the array at each call. Given an `Array<Text>`, `at` returns a `Text`. Given an `Array<Int>`, it returns an `Int`.
+
+A `builtin fn` may have one `element` line. It comes directly beneath the declaration, before the function's conditions and examples.
+
+The caller proves each `before` as for any other function (§6). `brass check` runs each `example` (§6.1). A `builtin fn` takes no access parameter.
+
+Brass trusts the compiler's implementation of these functions just as it trusts its implementation of `+`.
+
 ```brass
 # park/control.brass — module layout
 module park.control
@@ -394,7 +421,11 @@ body
 
 Every import binds a file-local alias: `import <name> as <alias>`. Every imported name is used as `alias.name`. Bare imported names, shared aliases, aliases matching parameter names, and import cycles are rejected.
 
-Names resolve in the system's source tree or through a `requires` line (§10.1). A name resolving in both places, or neither, is rejected. `lock` records each resolution. Built-in types and other built-ins are not imported. For authority, see §8.
+Each imported name comes from exactly one place, either the program's source tree or a release selected by `requires` (§10.1). `lock` records where each name came from.
+
+Built-in types, names and operators such as `Int`, `length` and `++` are available in every module. A `builtin fn` belongs to a library module. A program imports that module and calls the function through its alias, as it does with any other library function.
+
+For authority, see §8.
 
 The interface hash covers its declarations with comments and whitespace between tokens removed. Text literals are hashed exactly. A `#` comment directly above a declaration is shown by `brass info` and is outside the hash.
 
@@ -426,7 +457,7 @@ A body constructs a new `Unauthorized` only to refuse before this call has cause
 
 The following codes have specified meanings:
 
-- **`Unknown`:** produced only by the runtime when an operation was requested but no result was received. The effect may have happened. Retrying is unsafe unless the operation is idempotent.
+- **`Unknown`:** produced only by the runtime when an operation was requested but no result reached the program in time. The effect may have happened. Retrying is unsafe unless the operation is idempotent.
 - **`Unavailable` on a deadline failure:** the runtime never dispatched the call. Other uses of `Unavailable` do not necessarily mean a retry is safe.
 - **`ResourceExhausted`:** a quota was exhausted. The transcript names it.
 - **`NotFound`:** a lookup found no result and that is a failure. For absence represented as a value, see `Maybe<T>` below.
@@ -634,7 +665,7 @@ Rejected edit: add `balance: Int` to `AccountRef` after removing that field from
 
 ## 8. Authority is a parameter and only narrows
 
-A function reaches the outside only through an access it received as a parameter. Authority is created in one file, `system`, and moves only down parameter lists. Foreign computation uses the same `access` boundary (§8.1).
+A function reaches the outside only through an access it received as a parameter. Authority is created in one file, `system`, and moves only down parameter lists. Operations performed by the host go through an `access` (§8.1).
 
 ### 8.1 `access` and `allow`
 
@@ -662,9 +693,28 @@ An access value exists in two places: a `system` grant and a function parameter.
 
 A function cannot capture an access. Without an access parameter, a function is pure over its inputs and constants. The same authority rules apply to libraries.
 
-Text conversion needs no access: the bundled module `std.text` provides `fn of(i: Int) -> Text`, an integer's decimal text, total and pure.
+**Text conversion.** The `std.text` module provides `of(i: Int) -> Text`. It returns the decimal representation of an integer.
 
-Time is an access: `Clock`, declared in the bundled module `std.time` with `allow now_ms() -> Outcome<Int>`, imported as `time` and granted in `system` like any other.
+**Reading an array.** The `std.array` module provides `at(xs, i)`. It returns the item at position `i` in `xs`. Positions start at 0. The caller proves `i >= 0 and i < xs.length`.
+
+```brass
+# shop/names.brass
+module shop.names
+import std.array as array
+
+interface
+  fn first(names: Array<Text>) -> Text
+    before names.length > 0
+    example first(["Alice", "Bob"]) == "Alice"
+body
+  fn first(names) = array.at(names, 0)
+```
+
+The `before` on `first` establishes that the array has at least one item. The checker can therefore prove that position 0 exists.
+
+Both are pure functions. They need only their arguments.
+
+**Reading the clock.** The `std.time` module declares the `Clock` access with `allow now_ms() -> Outcome<Int>`. A program imports `std.time` and receives a clock through a grant in `system`.
 
 ### 8.2 Bounds
 
@@ -702,6 +752,10 @@ The runtime evaluates it before the call and refuses with `Err(FailureCode.Unaut
 It is rejected at check time only when the argument's value is known to the checker, a literal, a `const` name, or a value the checker can show to be one, and violates the bound. A known argument is checked under every grant whose entry point reaches that call, directly or through other functions. The call is rejected if the argument violates the bound under any of those grants. Every other part is a **contract**: the caller proves it or the program is rejected (§6).
 
 An `after` on an `allow` is enforced at the boundary. The runtime checks every successful reply. A violation aborts the task and is recorded in the transcript (§10.4). A caller's proof may use the clause as a fact; tier propagation is defined in §6.
+
+The runtime checks authority before it calls an operation. A refusal at that point guarantees the operation had no effect.
+
+Once the runtime calls the operation, it may take effect even when the program receives an `Err` or the task aborts. The operation's own guarantees decide what changed and whether it is safe to repeat.
 
 ### 8.4 Narrowing
 
@@ -1090,6 +1144,6 @@ Deferred designs and their reconsideration conditions are in the private conside
 
 Unresolved definitions are listed in the private considerations file.
 
-**Freeze criterion.** Validate the design on five systems: a payment workflow, a network service, a data pipeline, a multi-actor system, and a stateful simulation. Each is written by a model in Brass as specified, from the notation alone. Each produces an inventory of requirements it could not express and workarounds it needed.
+**Freeze criterion.** Validate the design on five systems: a payment workflow, a network service, a data pipeline, a multi-actor system, and a stateful simulation. A multi-actor system is one where several people with different authority act on the same records. A stateful simulation is a world that advances one step at a time and can be saved and resumed. Each is written by a model in Brass as specified, from the notation alone. Each produces an inventory of requirements it could not express and workarounds it needed.
 
 The five inventories are the criterion for lifting the design freeze. A requirement that existing primitives cannot express is evidence for a new construct.
