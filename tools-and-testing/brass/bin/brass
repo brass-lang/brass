@@ -515,14 +515,15 @@ def runtime_tier(d):
     """Tier line only where it differs from the default (proven by brass before run)."""
     text = [strip_comment(l) for _, l in d.lines]
     if d.kind == "allow":
-        return "enforced by runtime on every reply" if any(l.strip().startswith("after") for l in text) else None
+        return "enforced by runtime on every successful reply" if any(l.strip().startswith("after") for l in text) else None
     if d.kind == "access" and "{" in text[0]:
-        return "bounds enforced by runtime on every call; values set in system.brass"
+        return ("The runtime enforces budgets and deadlines on every call. Each operation checks the argument bounds named in its `before`. "
+                "Argument bounds no `before` names are assumed. Values come from `system.brass`.")
     return None
 
 
 LEGEND = ("tiers       before/after: proven by brass before run.  type where: checked at each `in` test.  "
-          "machine edges: proven.  access bounds, allow after: enforced by runtime.")
+          "machine edges: proven.  The runtime enforces budgets, deadlines, argument bounds named in `before` and each `allow`'s `after`. Other argument bounds are assumed.")
 
 
 class World:

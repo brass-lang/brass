@@ -503,7 +503,7 @@ $ brass info lines
 module      desk.lines    src/desk/lines.keel  51 lines  interface 20  private 0  body 25
 imports     desk.ids  as ids
 used_by     desk.allowances  desk.budget  desk.entities  desk.forecasting  desk.payment  desk.queries  desk.reports  desk.review
-tiers       before/after: proven by brass before run.  type where: checked at each `in` test.  machine edges: proven.  access bounds, allow after: enforced by runtime.
+tiers       before/after: proven by brass before run.  type where: checked at each `in` test.  machine edges: proven.  The runtime enforces budgets, deadlines, argument bounds named in `before` and each `allow`'s `after`. Other argument bounds are assumed.
 
 interface
   type Line   = { category: ids.Category, amount: ids.Money, description: ids.Description, receipt: Bool }
