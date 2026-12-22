@@ -70,7 +70,7 @@ body
 | types, cases, states | Uppercase | `Paddock`, `Species.Rex` |
 | every other name: modules, functions, parameters, fields, aliases, constants, bindings | lowercase | `park.doors`, `secure`, `p.id` |
 
-Cases are qualified by their type: `Species.Rex`, `FailureCode.NotFound`. `Ok`, `Err`, `Done` and `None` stay bare. A keyword is never a name.
+Cases are qualified by their type: `Species.Rex`, `FailureCode.NotFound`. `Ok`, `Err`, `Done` and `None` stay bare. A keyword is never a name. In an `after`, `result` names the value returned on success. Only a record field may share that name.
 
 A lowercase name uses lowercase ASCII letters, digits and `_`, and starts with a letter: `max_heads`. An uppercase name uses ASCII letters and digits, with no `_`: `OpenPaddock`.
 

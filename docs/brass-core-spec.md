@@ -225,6 +225,8 @@ The following language and body keywords are reserved in every file.
 
 `Ok`, `Err`, `Done`, `None`, `result`, and `length` are built-ins, not keywords. `?`, `@@`, `->`, `=`, and `#` are tokens. For `none` and `drop oldest`, see §10.1.
 
+In an `after`, `result` names the value returned on success. For `Outcome<T>`, this is the value inside `Ok`. The name `result` is reserved in every file. A record field may still be named `result`.
+
 A type may not be named `Ok` or `Err`.
 
 ### 2.4 Source files
@@ -295,8 +297,6 @@ Rejected: `if a then if b then 1 else 2 else 3`. Write `if a then (if b then 1 e
 **Bindings.** Every `let` names its type: `let name: Type = expr`. An untyped `let`, a type mismatch, or an unused `let` is a rejection. The unused-binding rule checks only whether the binding is used; a loop variable may go unread. Being the target of a rebinding is not a read. A `let` that is never read is unused.
 
 A parameter, a `let` or a loop variable may not take a name already visible where it stands: a parameter, a binding in scope, an import alias, or a function or constant of the module. The same name may be bound in two functions, or in two blocks neither of which encloses the other.
-
-A parameter of a function may not be named `result`.
 
 `name = expr` rebinds a local `let` to a value of the same type. Parameters, loop variables, and interface names cannot be rebound. A rebinding inside a `for` block survives the loop, as any rebinding does. Only the loop variable is gone after it. If an `if` branch does not rebind a name, it keeps its old value on that branch.
 
@@ -419,7 +419,7 @@ body
   …
 ```
 
-Every import binds a file-local alias: `import <name> as <alias>`. Every imported name is used as `alias.name`. Bare imported names, shared aliases, aliases matching parameter names, and import cycles are rejected.
+Every import binds a file-local alias: `import <name> as <alias>`. Every imported name is used as `alias.name`. Bare imported names, shared aliases, aliases matching parameter names, and import cycles are rejected. An import alias may not share the name of a bound on an access declared in the same module.
 
 Each imported name comes from exactly one place, either the program's source tree or a release selected by `requires` (§10.1). `lock` records where each name came from.
 
@@ -673,7 +673,7 @@ A function reaches the outside only through an access it received as a parameter
 
 An access declaration includes braces exactly when it declares one or more bounds. An access with no bounds is written `access Name`. Empty bounds braces are rejected.
 
-Within one access, each bound has its own name. Within one access, each `allow` has its own name. A parameter of an `allow` may not take the name of a bound of its access. Neither a bound nor a parameter of an `allow` may be named `result`.
+Within one access, each bound has its own name. Within one access, each `allow` has its own name. A parameter of an `allow` may not take the name of a bound of its access.
 
 `<access-parameter>.<allow>(args)` is how a body calls one. Every `allow` returns `Outcome<T>`, written in full; there is no total `allow`.
 
@@ -1003,7 +1003,7 @@ A `before`, an `after`, and a `where` (§7) use the same set of expressions, cal
 - Equality, ordering (`<`, `<=`, `>`, `>=`), set membership, and range membership, including `== None` and `!= None` on a `Maybe`.
 - Conditions joined with `and` and `or`, and negated with `not`.
 
-Expressions may name parameters, `result`, their fields by dotted path, the bounds of an access parameter, `const` names, and `length` as a path (`xs.length`; in a `where`, `it.length`). In a `where`, `it` is the value and `it.field` its fields, at any depth (§7.1); a conditional field is read only as §9.4 allows. Quantifiers, calls, and floats are not allowed. `any` and `all` (§3) are body forms only.
+Expressions may name parameters, `result` in an `after`, their fields by dotted path, the bounds of an access parameter, `const` names, and `length` as a path (`xs.length`; in a `where`, `it.length`). In a `where`, `it` is the value and `it.field` its fields, at any depth (§7.1); a conditional field is read only as §9.4 allows. Quantifiers, calls, and floats are not allowed. `any` and `all` (§3) are body forms only.
 
 Every intermediate must be shown to fit `Int`, or the clause is not proven. Grouping follows §2.2. What the left operand of `and` establishes holds while checking its right operand. What the `else` of the left operand of `or` would establish holds while checking its right operand.
 
@@ -1136,7 +1136,7 @@ Other exclusions are stated with their rules: collections and function values (�
 
 Exclusions of spelling and layout are stated with their rules: literal, name, and comma forms (§2), source characters (§2.4), block layout (§3), clause order (§6), empty braces (§2, §8.1, §8.5, §9.3), and `grants` layout (§8.5).
 
-Exclusions of naming and declaration are stated with their rules: built-in type names, a type named `Ok` or `Err`, repeated cases of a choice type, recursive records, circular constants, and float literals that round to infinity (§2), names already visible and a parameter named `result` (§3), repeated declarations and bodies (§4), names inside an access (§8.1), `grants` lines (§8.5), and `limit` subjects (§10.1).
+Exclusions of naming and declaration are stated with their rules: built-in type names, a type named `Ok` or `Err`, repeated cases of a choice type, recursive records, circular constants, and float literals that round to infinity (§2), the reserved name `result` (§2.3), names already visible (§3), repeated declarations and bodies (§4), names inside an access (§8.1), `grants` lines (§8.5), and `limit` subjects (§10.1).
 
 Deferred designs and their reconsideration conditions are in the private considerations file. Decisions and historical forms are recorded in the private change record.
 

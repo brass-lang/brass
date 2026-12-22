@@ -267,7 +267,7 @@ Keyword lookup, reproduced from [spec §2.3](brass-core-spec.md#23-reserved-word
 - Body (8): `let if then else for break any all`.
 - System file (4): `system requires grants limit`.
 
-Built-ins: `Ok Err Done None result length`. Tokens: `? @@ -> = #`. The fixed forms `none` and `drop oldest` are defined in spec §10.1.
+Built-ins: `Ok Err Done None result length`. `result` is reserved except as a record field. Tokens: `? @@ -> = #`. The fixed forms `none` and `drop oldest` are defined in spec §10.1.
 
 ## 14. Excluded forms
 
