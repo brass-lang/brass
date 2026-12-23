@@ -449,7 +449,7 @@ A fallible function declares `-> Outcome<T>` in full. This return type is the on
 
 A function with no success payload declares `-> Outcome<Done>`. `Done` is both the type and its one value.
 
-`Err` always takes a code from the closed set and text for the transcript and reader. A body may choose a code other than `Unknown` when constructing an `Err`, but cannot read one. It can only test `x is Err` and pass the value on. A body may forward an `Unknown` unchanged, including through `?`.
+`Err` always takes a code from the closed set and text for the reader. A body may choose a code other than `Unknown` when constructing an `Err`, but cannot read one. It can only test `x is Err` and pass the value on. A body may forward an `Unknown` unchanged, including through `?`.
 
 A failure code describes the operation that produced it. An `Unauthorized` passed up by `?` says that operation had no effect. Effects from earlier operations in the same function remain (§10.4).
 
@@ -547,7 +547,7 @@ If a caller's clause cannot be proven because a callee states no contract, it is
 
 Every contract clause on a Brass function is proven at check time or the program is rejected. Two kinds of clause belong to the runtime instead: an `allow`'s authority checks and its `after` (§8.3).
 
-The runtime evaluates every proven clause again: `before` at entry and `after` on successful return. A failing clause aborts the task. The transcript names the clause and the values.
+The runtime evaluates every proven clause again: `before` at entry and `after` on successful return. A failing clause aborts the task. The transcript names the clause.
 
 Run-time evaluation does not change the tier. A clause proved from an enforced fact, such as an `allow`'s `after`, reports enforced.
 
@@ -974,7 +974,7 @@ Authored files never contain hashes. The runtime companion defines the format an
 
 ### 10.3 The transcript
 
-Every access operation and its outcome is written to a transcript. `limit transcript_bytes` in `system` sets its size bound and drop rule. Diagnostics use the transcript. A record dropped by the limit, or not yet durable when the host fails, is not available to a restart.
+Every access operation and its outcome is written to a transcript. A record holds the facts of a call and no value from it. Where a value existed, the record says it was not recorded. `limit transcript_bytes` in `system` sets its size bound and drop rule. Diagnostics use the transcript. A record dropped by the limit, or not yet durable when the host fails, is not available to a restart.
 
 Reproducing an execution from the transcript is not a language guarantee. The runtime companion defines whether a runtime can do it.
 
