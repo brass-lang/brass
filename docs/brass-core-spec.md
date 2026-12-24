@@ -935,7 +935,7 @@ system park
   requires std = brass.std v0.2
   grants   park.control.deliver_feeding:
     registry = Registry { paddocks: {1, 2, 3, 4, 5} }
-  limit    cpu_ms 5000
+  limit    elapsed_ms 5000
   limit    memory_bytes 268435456
   limit    transcript_bytes 2000000000, drop oldest
   limit    impact_modules 12
@@ -945,18 +945,20 @@ system park
 
 Rejected: `v0.02`, `v1.`, `v1.2-beta`, `v0.2.0`, `v1.0`, `v0`, and `1.2` written as a release.
 
-`limit <subject> <bound>` sets a bound and binds nothing. On a `limit` line, the bound is an integer literal. Every subject names its unit. `cpu_ms`, `memory_bytes`, and `transcript_bytes` are required. Omitting any is a rejection. A `limit` line names one of the subjects in the table below. Each limit subject appears at most once.
+`limit <subject> <bound>` sets a bound and binds nothing. On a `limit` line, the bound is an integer literal. Every subject names its unit. `elapsed_ms`, `memory_bytes`, and `transcript_bytes` are required. Omitting any is a rejection. A `limit` line names one of the subjects in the table below. Each limit subject appears at most once.
 
-Rejected: `limit cpu_ms park.limits.cpu_ms` names a constant as a bound.
+Rejected: `limit elapsed_ms park.limits.elapsed_ms` names a constant as a bound.
 
 `limit impact_modules` is an optional review policy. Exceeding it produces a review notice, not a check failure. When omitted, no impact cap applies. The impact count is provisional (§12.2).
 
 | Limit | Checked | When exceeded |
 |---|---|---|
-| `cpu_ms` | while a task runs | the task aborts (§10.4); effects already made stand |
+| `elapsed_ms` | while a task runs | the task aborts (§10.4); effects already made stand |
 | `memory_bytes` | while a task runs | the task aborts |
 | `transcript_bytes` | while a task runs | the oldest records are dropped (`drop oldest`); nothing aborts |
 | `impact_modules` | at check time, on each change | `check` reports that the change exceeds the configured scope |
+
+`elapsed_ms` limits the elapsed time of a task, including setup, host calls and copying the result. A host call may finish after the limit expires. A late reply is withheld and the task aborts. Effects already made stand. The same task may finish on one machine and exceed its limit on another.
 
 `limit transcript_bytes <bound>, drop oldest` also names the drop rule. `oldest` is the only rule in v0.3. `drop oldest` in `limit transcript_bytes` and `none` in `grants` are fixed forms. The words `drop`, `oldest` and `none` are not reserved keywords.
 
@@ -984,7 +986,7 @@ A total function returns its declared type or the task aborts. An abort is not a
 
 - Integer overflow on an unranged value.
 - Allocation beyond `limit memory_bytes`.
-- A task exceeding `limit cpu_ms`.
+- A task exceeding `limit elapsed_ms`.
 - An `allow` reply violating its `after`.
 - A run-time failure of a proven `before` or `after`.
 

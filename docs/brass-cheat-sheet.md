@@ -24,7 +24,7 @@ body
 # system.brass
 system hello
   grants hello.greet.greet: none
-  limit  cpu_ms 1000
+  limit  elapsed_ms 1000
   limit  memory_bytes 16777216
   limit  transcript_bytes 1048576, drop oldest
 ```
@@ -302,7 +302,7 @@ fn lockdown_as(doors, operator, paddock) =
 - **Test without passing up:** `if r is Ok then …`, `if r is Err then …`.
 - **Failure codes:** `Unauthorized InvalidInput Conflict Unavailable ResourceExhausted Other Unknown NotFound`.
 - **Nothing is undone.** If the door closed and a later step fails, it stays closed.
-- **Some failures abort the task** and can't be caught: overflow on an unranged integer, running out of memory or CPU time, a host reply breaking its `after`, a proven promise failing at run time.
+- **Some failures abort the task** and can't be caught: overflow on an unranged integer, running out of memory, exceeding the time limit, a host reply breaking its `after`, a proven promise failing at run time.
 
 [Spec §5](brass-core-spec.md#5-failure), [§10.4](brass-core-spec.md#104-abort)
 
@@ -381,7 +381,7 @@ system park
   requires std = brass.std v0.2
   grants   park.doors.lockdown_request:
     doors = Doors { paddocks: {1, 2, 3}, deadline_ms: 30000 }
-  limit    cpu_ms 5000
+  limit    elapsed_ms 5000
   limit    memory_bytes 268435456
   limit    transcript_bytes 67108864, drop oldest
   limit    impact_modules 4
@@ -391,7 +391,7 @@ system park
 |---|---|
 | `requires` | an exact release of an outside dependency |
 | `grants` | an entry point and the access it gets; `: none` if it needs none; otherwise each access is on its own line beneath, with no commas |
-| `limit cpu_ms`, `memory_bytes`, `transcript_bytes` | required; the first two abort the task when exceeded |
+| `limit elapsed_ms`, `memory_bytes`, `transcript_bytes` | required; the first two abort the task when exceeded |
 | `limit impact_modules` | optional review notice when a change reaches too many modules |
 
 `brass` writes a `lock` file beside the system file. Nobody edits it by hand.

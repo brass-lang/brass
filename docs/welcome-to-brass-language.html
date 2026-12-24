@@ -787,7 +787,7 @@ body
 <pre class="k"># system.brass
 system park
   grants park.doors.lockdown_request: doors = Doors { paddocks: {1, 2, 3}, deadline_ms: 30000 }
-  limit  cpu_ms 5000
+  limit  elapsed_ms 5000
   limit  memory_bytes 268435456
   limit  transcript_bytes 67108864, drop oldest
   limit  impact_modules 4</pre>

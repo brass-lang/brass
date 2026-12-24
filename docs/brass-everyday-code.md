@@ -80,7 +80,7 @@ system fizzbuzz
   requires std = brass.std v0.2
   grants   fizzbuzz.main:
     out = console.Console
-  limit    cpu_ms 1000
+  limit    elapsed_ms 1000
   limit    memory_bytes 16777216
   limit    transcript_bytes 1048576, drop oldest
   limit    impact_modules 2
@@ -200,7 +200,7 @@ The system file supplies the `Banking` access. Its limits bound execution, but t
 system bank
   grants bank.main.move:
     banking = Banking
-  limit  cpu_ms 2000
+  limit  elapsed_ms 2000
   limit  memory_bytes 67108864
   limit  transcript_bytes 16777216, drop oldest
   limit  impact_modules 2

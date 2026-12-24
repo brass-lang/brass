@@ -1,7 +1,7 @@
 system fixture
   grants park.desk.open:
     store = Store
-  limit  cpu_ms 1000
+  limit  elapsed_ms 1000
   limit  memory_bytes 1000000
   limit  transcript_bytes 1000000, drop oldest
   limit  impact_modules 4

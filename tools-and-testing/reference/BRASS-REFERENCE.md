@@ -428,7 +428,7 @@ system shipping
     carrier = Carrier { regions: {ids.Region.Home, ids.Region.Abroad}, budget_calls: 20 }
     store = Store
   grants ship.shipments.grams_over: none
-  limit  cpu_ms 5000
+  limit  elapsed_ms 5000
   limit  memory_bytes 268435456
   limit  transcript_bytes 2000000000, drop oldest
   limit  impact_modules 12

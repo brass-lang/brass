@@ -243,7 +243,7 @@ system park
   requires std = brass.std v0.2
   grants   park.control.deliver_feeding:
     registry = Registry { paddocks: {1, 2, 3, 4, 5} }
-  limit    cpu_ms 5000
+  limit    elapsed_ms 5000
   limit    memory_bytes 268435456
   limit    transcript_bytes 2000000000, drop oldest
   limit    impact_modules 12
