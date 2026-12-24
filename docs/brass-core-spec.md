@@ -349,7 +349,7 @@ kept
 
 ### 3.1 Fixed rules
 
-Values are immutable. Rebinding changes what a name refers to, not the previous value. There is no observable address or identity, and no finalizer. Equality is structural.
+Values are immutable. Rebinding changes what a name refers to, not the previous value. There is no observable address or identity, and no finalizer. Equality is structural. `==` and `!=` compare any two values of one type, except an `Outcome` or a value that holds one. Test an `Outcome` with `is Ok` or `is Err`.
 
 Operands, call arguments, and record fields evaluate left to right in source order. `and` and `or` stop at the first operand that decides the result. An `if` runs its condition and then only the branch it takes. Arrays iterate in element order.
 
